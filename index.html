@@ -644,6 +644,11 @@
   .cancchips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}
   .cancchips .cchip{font-size:12.5px;font-weight:600;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:7px 12px;cursor:pointer}
   .cancchips .cchip.on{border-color:var(--no);color:var(--no)}
+  .sv-foco{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--brand);background:var(--soft);border-radius:10px;padding:2px 8px;margin-left:8px;vertical-align:1px}
+  .focoedit .focorow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+  .focoedit .focorow.cur{background:var(--soft);border-radius:9px;padding:9px 11px;border-bottom:none;margin:2px 0}
+  .focoedit .focorow .fm{flex:0 0 148px;font-weight:700;font-size:13px;color:var(--ink)}
+  .focoedit .focorow select{flex:1;min-width:0}
   @media (min-width:820px){
     body{background:#D8E3DE}
     .app{max-width:1080px;background:var(--card);box-shadow:0 10px 44px rgba(6,48,26,.16);min-height:100vh}
@@ -1100,7 +1105,7 @@ const store={
     try{ localStorage.setItem(k,s); return true; }catch(e){ mem[k]=val; return false; }
   }
 };
-const K={visits:'brantech_visits_v3', data:'brantech_clientdata_v1', sched:'brantech_sched_v1', mats:'brantech_mats_v1', auth:'brantech_auth_v1', cedit:'brantech_clientedit_v1', cnew:'brantech_clientnew_v1'};
+const K={visits:'brantech_visits_v3', data:'brantech_clientdata_v1', sched:'brantech_sched_v1', foco:'brantech_foco_v1', mats:'brantech_mats_v1', auth:'brantech_auth_v1', cedit:'brantech_clientedit_v1', cnew:'brantech_clientnew_v1'};
 let AUTH={};
 const mediaKey=id=>'brantech_media_'+id;
 
@@ -1196,7 +1201,7 @@ function fichaCompleta(cid){
   return Math.round(f/t*100);
 }
 /* ---- agenda ---- */
-function agenda(cid){ return DB.schedule[cid]||{dia:'',obs:''}; }
+function agenda(cid){ return DB.schedule[cid]||{dia:'',obs:'',tema:''}; }
 function agendaStatus(cid){
   const mk=todayKey(), sch=agenda(cid);
   const vs=DB.visits.filter(x=>x.clientId===cid && x.monthKey===mk);
@@ -1612,6 +1617,11 @@ const TIPO_KW={assessoria:'mensal segmento rotina', acomp:'acompanhamento mensal
  nr10:'eletricidade eletrico choque prontuario nr-10 nr10', nr35:'altura queda ancoragem nr-35 nr35',
  inc:'incendio fogo extintor brigada avcb nr-23 nr23 emergencia', nr05:'cipa cipatr assedio ata nr-05 nr05',
  nr24:'sanitarias conforto banheiro vestiario refeitorio agua nr-24 nr24', treino:'treinamentos capacitacoes matriz reciclagem integracao'};
+const DEFAULT_FOCO={1:'assessoria',2:'nr06',3:'ergo',4:'assessoria',5:'assessoria',6:'inc',7:'nr12',8:'assessoria',9:'psico',10:'nr10',11:'nr35',12:'assessoria'};
+function tipoLabel(k){ return k==='assessoria'?'Assessoria mensal':((TIPOS[k]&&(TIPOS[k].menu||TIPOS[k].short))||k); }
+function focoPlano(){ return (DB.foco&&Object.keys(DB.foco).length)?DB.foco:DEFAULT_FOCO; }
+function focoMes(){ const m=new Date().getMonth()+1; return focoPlano()[m]||'assessoria'; }
+function tipoOptions(sel){ return TIPO_GRUPOS.map(([g,keys])=>'<optgroup label="'+esc(g)+'">'+keys.map(k=>'<option value="'+k+'" '+(sel===k?'selected':'')+'>'+esc(tipoLabel(k))+'</option>').join('')+'</optgroup>').join(''); }
 function openClient(cid){
   const c=clientById(cid);
   const jaAss=visitFor(cid,todayKey(),'assessoria'), jaAud=visitFor(cid,todayKey(),'nr07'), jaAud5=visitFor(cid,todayKey(),'nr05'), jaAud6=visitFor(cid,todayKey(),'nr06'), jaAudA=visitFor(cid,todayKey(),'acomp'), jaAu_pgr=visitFor(cid,todayKey(),'pgr'), jaAu_psico=visitFor(cid,todayKey(),'psico'), jaAu_inc=visitFor(cid,todayKey(),'inc'), jaAu_ergo=visitFor(cid,todayKey(),'ergo'), jaAu_nr12=visitFor(cid,todayKey(),'nr12'), jaAu_nr35=visitFor(cid,todayKey(),'nr35'), jaAu_nr10=visitFor(cid,todayKey(),'nr10'), jaAu_nr24=visitFor(cid,todayKey(),'nr24'), jaAu_treino=visitFor(cid,todayKey(),'treino');
@@ -1629,7 +1639,7 @@ function openClient(cid){
   sh.innerHTML=`<h3>Iniciar ou <em>agendar</em> visita</h3><p class="hint">${esc(c.name)}</p>
     <button class="btn ghost agendar-btn" id="sv_agendar">🗓️ Agendar visita${schDia?` · <b>agendada p/ dia ${esc(String(schDia))}</b>`:''}</button>
     <div class="ou">ou inicie agora</div>
-    <div class="fld"><label>Tipo de visita / auditoria</label>
+    <div class="fld"><label>Tipo de visita / auditoria</label><span id="sv_foco" class="sv-foco"></span>
       <div class="combo"><input id="sv_busca" class="search comboinput" placeholder="Selecionar ou digitar para filtrar (ex.: NR-06, incêndio, CIPA)…" autocomplete="off"><span class="chev">&#9662;</span>
       <div id="sv_tipolist" class="combolist" style="display:none"></div></div></div>
     <div class="fld" id="sv_tempo_wrap" style="display:none">
@@ -1648,7 +1658,8 @@ function openClient(cid){
   bg.appendChild(sh); document.body.appendChild(bg);
   bg.onclick=e=>{ if(e.target===bg) bg.remove(); };
   const tempoWrap=$('#sv_tempo_wrap',sh), tempoSel=$('#sv_tempo',sh), info=$('#sv_info',sh), sb=$('#sv_busca',sh), list=$('#sv_tipolist',sh);
-  let selTipo='assessoria';
+  const _sched=agenda(cid); const _temaAg=(_sched&&_sched.tema)||'';
+  let selTipo = _temaAg || focoMes() || 'assessoria';
   const jaMap={assessoria:jaAss, nr07:jaAud, nr05:jaAud5, nr06:jaAud6, acomp:jaAudA, pgr:jaAu_pgr, psico:jaAu_psico, inc:jaAu_inc, ergo:jaAu_ergo, nr12:jaAu_nr12, nr35:jaAu_nr35, nr10:jaAu_nr10, nr24:jaAu_nr24, treino:jaAu_treino};
   const labOf=k=> k==='assessoria' ? 'Assessoria mensal' : (TIPOS[k]&&(TIPOS[k].menu||TIPOS[k].short))||k;
   function renderTipos(q){
@@ -1660,7 +1671,7 @@ function openClient(cid){
       vis.forEach(k=>{
         const row=el('div','trow'+(selTipo===k?' on':''),'<span class="tlb">'+esc(labOf(k))+'</span>'+(jaMap[k]?'<span class="tje">retomar</span>':''));
         row.onmousedown=e=>e.preventDefault();
-        row.onclick=()=>{ selTipo=k; sb.value=labOf(k); closeList(); upd(); };
+        row.onclick=()=>{ selTipo=k; sb.value=labOf(k); closeList(); upd(); const fe=$('#sv_foco',sh); if(fe) fe.textContent=''; };
         list.appendChild(row); any=true;
       });
     });
@@ -1686,6 +1697,7 @@ function openClient(cid){
   };
   const openList=()=>{ list.style.display='block'; }, closeList=()=>{ list.style.display='none'; };
   sb.value=labOf(selTipo);
+  const _focoEl=$('#sv_foco',sh); if(_focoEl) _focoEl.textContent = _temaAg ? '🗓️ tema agendado' : '⭐ foco do mês';
   sb.onfocus=()=>{ sb.select(); renderTipos(''); openList(); };
   sb.oninput=()=>{ openList(); renderTipos(sb.value); };
   sb.onblur=()=>{ setTimeout(()=>{ if(list.style.display==='none') return; closeList(); sb.value=labOf(selTipo); }, 180); };
@@ -2572,13 +2584,32 @@ function tabAgenda(w,c){
   });
   tl.appendChild(inner); w.appendChild(tl);
 }
+function adminFoco(w){
+  const meses=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const plano=Object.assign({},DEFAULT_FOCO,DB.foco||{});
+  const nowM=new Date().getMonth()+1;
+  const card=el('div','focoedit');
+  card.innerHTML='<p class="sub" style="margin:4px 0 12px">Defina a auditoria foco de cada mês. Ao iniciar uma visita, o tema do mês já vem pré-selecionado — a menos que o cliente tenha um tema agendado.</p>'
+    + meses.map((nome,i)=>{ const mn=i+1; const cur=nowM===mn;
+        return '<div class="focorow'+(cur?' cur':'')+'"><span class="fm">'+nome+(cur?' · mês atual':'')+'</span><select data-m="'+mn+'">'+tipoOptions(plano[mn])+'</select></div>'; }).join('')
+    + '<button class="btn green" id="foco_save" style="margin-top:14px">Salvar plano do ano</button>';
+  w.appendChild(card);
+  $('#foco_save',card).onclick=async()=>{
+    const novo={}; $$('select[data-m]',card).forEach(s=>{ novo[s.dataset.m]=s.value; });
+    DB.foco=novo; await store.set(K.foco,novo); toast('Plano do ano salvo.');
+  };
+}
 function openAgendaSheet(c){
   const sch=agenda(c.id);
   const bg=el('div','sheet-bg'); const sh=el('div','sheet');
-  sh.innerHTML=`<h3>Agenda do <em>cliente</em></h3><p class="hint">Defina o dia do mês em que a visita costuma acontecer. O sistema passa a avisar quando atrasar.</p>
+  sh.innerHTML=`<h3>Agenda do <em>cliente</em></h3><p class="hint">Defina o dia do mês e, se quiser, o tema desta visita (senão usa o foco do mês). O sistema avisa quando atrasar.</p>
     <div class="fld"><label>Dia do mês</label><select id="a_dia">
       <option value="">— não definido —</option>
       ${Array.from({length:28},(_,i)=>i+1).map(d=>`<option value="${d}" ${String(sch.dia)===String(d)?'selected':''}>Dia ${d}</option>`).join('')}
+    </select></div>
+    <div class="fld"><label>Tema desta visita (opcional)</label><select id="a_tema">
+      <option value="">— usar o foco do mês —</option>
+      ${tipoOptions(sch.tema||'')}
     </select></div>
     <div class="fld"><label>Observação (turno, contato prévio…)</label><textarea id="a_obs">${esc(sch.obs||'')}</textarea></div>
     <div class="stack"><button class="btn green" id="a_ok">Salvar agenda</button>
@@ -2587,7 +2618,7 @@ function openAgendaSheet(c){
   bg.onclick=e=>{ if(e.target===bg) bg.remove(); };
   $('#a_cancel',sh).onclick=()=>bg.remove();
   $('#a_ok',sh).onclick=async()=>{
-    DB.schedule[c.id]={dia:$('#a_dia',sh).value,obs:$('#a_obs',sh).value.trim()};
+    DB.schedule[c.id]={dia:$('#a_dia',sh).value,obs:$('#a_obs',sh).value.trim(),tema:$('#a_tema',sh).value};
     await store.set(K.sched,DB.schedule); bg.remove(); toast('Agenda salva.'); render();
   };
 }
@@ -3216,13 +3247,14 @@ function vAdmin(){
   w.appendChild(el('p','eyebrow','Gestão Brantech'));
   w.appendChild(el('h1','title','Pesquisa <em>gerencial</em>'));
   w.appendChild(el('p','sub',`${m.mes} · foco <b>${esc(m.foco)}</b> · ${allClients(true).length} clientes na carteira`));
-  if(S.adminTab!=='clientes' && S.adminTab!=='analise') S.adminTab='clientes';
+  if(S.adminTab!=='clientes' && S.adminTab!=='analise' && S.adminTab!=='foco') S.adminTab='clientes';
   const gt=el('div','atabs');
-  [['clientes','Clientes'],['analise','Análise']].forEach(([k,l])=>{
+  [['clientes','Clientes'],['analise','Análise'],['foco','Foco do mês']].forEach(([k,l])=>{
     const t=el('div','atab'+(S.adminTab===k?' on':''),l); t.onclick=()=>{ S.adminTab=k; go('admin'); }; gt.appendChild(t);
   });
   w.appendChild(gt);
   if(S.adminTab==='analise'){ adminAnalise(w); $('#view').appendChild(w); return; }
+  if(S.adminTab==='foco'){ adminFoco(w); $('#view').appendChild(w); return; }
 
   const res=allClients(true).filter(matchFilters);
   const doneM=res.filter(c=>DB.visits.some(v=>v.clientId===c.id && v.monthKey===mk && v.checkOut)).length;
@@ -3335,6 +3367,7 @@ function exportCSV(res){
   DB.visits=(await store.get(K.visits))||[];
   DB.clientData=(await store.get(K.data))||{};
   DB.schedule=(await store.get(K.sched))||{};
+  DB.foco=(await store.get(K.foco))||{};
   DB.materials=(await store.get(K.mats))||{};
   AUTH=(await store.get(K.auth))||{};
   DB.clientEdit=(await store.get(K.cedit))||{};
