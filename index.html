@@ -434,6 +434,16 @@
   .dashkpi .dk .n{display:block;font-family:var(--disp);font-size:22px;font-weight:700;line-height:1;color:var(--brand)}
   .dashkpi .dk .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-top:3px;display:block}
   .dashkpi .dk.ok .n{color:var(--ok)} .dashkpi .dk.no .n{color:var(--no)}
+  /* totalizador de "Minhas visitas" */
+  .vtot{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin:2px 0 12px}
+  .vt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;box-shadow:var(--shadow)}
+  .vt .n{display:block;font-family:var(--disp);font-size:20px;font-weight:800;line-height:1;color:var(--ink);letter-spacing:-.4px}
+  .vt.ok .n{color:var(--ok)}
+  .vt .l{display:block;font-size:10px;color:var(--muted);font-weight:600;margin-top:4px;line-height:1.2}
+  /* linha de visita com resumo + atalho para o relatório */
+  .vrow .cright{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px}
+  .vrow .rr-go{color:var(--brand);font-weight:700;font-size:11px;white-space:nowrap}
+  .vres{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:3px}
   .linkrow{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);
     padding:12px 14px;font-family:inherit;font-size:14px;font-weight:600;color:var(--brand);cursor:pointer;margin-bottom:13px;box-shadow:var(--shadow)}
   .linkrow:active{transform:scale(.995)}
@@ -697,6 +707,8 @@
     body.logged .railnav{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:256px;
       background:var(--deep);border-right:1px solid rgba(255,255,255,.07);z-index:40;padding:0}
     .railnav .rl-brand{display:flex;align-items:center;gap:10px;padding:16px 16px 12px}
+    .railnav .rl-logo{display:flex;align-items:center;justify-content:center;width:100%;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:11px;padding:9px 12px}
+    .railnav .rl-logo img{display:block;height:36px;width:auto;max-width:100%;object-fit:contain}
     .railnav .rl-brand .mk{width:34px;height:34px;border-radius:9px;background:#fff;color:var(--deep);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0}
     .railnav .rl-brand b{font-size:15px;font-weight:800;color:#fff;line-height:1;display:block}
     .railnav .rl-brand span{display:block;font-size:10px;font-weight:700;letter-spacing:1.3px;color:#8FB3A0;text-transform:uppercase;margin-top:3px}
@@ -1469,7 +1481,7 @@ function renderRail(){
     ];
   }
   const role = S.tech==='Gestão' ? 'Administrador' : 'Técnico de campo';
-  const brand='<div class="rl-brand"><div class="mk">B</div><div><b>Brantech</b><span>Portal SST</span></div></div>';
+  const brand='<div class="rl-brand"><span class="rl-logo"><img src="'+LOGO+'" alt="Brantech"></span></div>';
   const user='<div class="rl-user"><div class="av">'+esc(initials(S.tech||''))+'</div><div><div class="nm">'+esc(S.tech||'')+'</div><div class="rl">'+role+'</div></div></div>';
   const nav='<div class="rl-nav"><div class="rl-grp">'+grp+'</div>'+items.map((it,i)=>'<a class="rl-i'+(it[3]?' on':'')+'" data-i="'+i+'" title="'+esc(it[1])+'">'+RAILIC[it[0]]+'<span>'+esc(it[1])+'</span></a>').join('')+'</div>';
   const bot='<div class="rl-bot"><a class="rl-i" data-i="tema">'+RAILIC.tema+'<span>'+(curTheme()==='dark'?'Tema claro':'Tema escuro')+'</span></a><a class="rl-i" data-i="sair">'+RAILIC.sair+'<span>Sair</span></a></div>';
@@ -1732,26 +1744,67 @@ function vDash(){
 }
 
 /* ---- seções do técnico: Minhas visitas / Agenda / Foco do mês ---- */
+function abrirRelatorio(v){ (async()=>{ try{ await loadMedia(v.id); }catch(e){} go('doc',{visit:v,clientId:v.clientId}); })(); }
 function tecVisitas(w,m){
   w.appendChild(el('p','eyebrow',`${esc(m.mes)} · ${esc(S.tech)}`));
   w.appendChild(el('h1','title','Minhas <em>visitas</em>'));
   const ids=new Set(clientsOf(S.tech).map(c=>c.id));
-  const mine=(DB.visits||[]).filter(v=>ids.has(v.clientId)).sort((a,b)=>(b.checkIn||0)-(a.checkIn||0));
+  const mine=(DB.visits||[]).filter(v=>ids.has(v.clientId)).sort((a,b)=>(((b.checkIn&&b.checkIn.ts)||'').localeCompare((a.checkIn&&a.checkIn.ts)||'')));
   if(!mine.length){ w.appendChild(el('div','empty','Nenhuma visita registrada ainda. Inicie uma visita pela aba Início.')); return; }
-  w.appendChild(el('div','listcount',`${mine.length} visita${mine.length>1?'s':''}`));
-  const holder=el('div','crlist'); w.appendChild(holder);
-  mine.forEach(v=>{
-    const c=clientById(v.clientId); if(!c) return;
-    const concl=!!v.checkOut; const st=concl?{pill:'done',label:'Concluída'}:{pill:'prog',label:'Em andamento'};
+  // ---- totalizador + resumo dos relatórios ----
+  const concl=mine.filter(v=>v.checkOut).length, prog=mine.length-concl;
+  const pcts=mine.filter(v=>v.checkOut).map(v=>stats(v).pct);
+  const pctAvg=pcts.length?Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length):null;
+  const acoes=mine.reduce((s,v)=>s+planoItens(v).length,0);
+  const tot=el('div','vtot');
+  tot.innerHTML=`<div class="vt"><span class="n">${mine.length}</span><span class="l">visitas</span></div>
+    <div class="vt ok"><span class="n">${concl}</span><span class="l">concluídas</span></div>
+    <div class="vt"><span class="n">${prog}</span><span class="l">em andamento</span></div>
+    <div class="vt"><span class="n">${pctAvg!=null?pctAvg+'%':'—'}</span><span class="l">conformidade média</span></div>
+    <div class="vt"><span class="n">${acoes}</span><span class="l">ações no plano</span></div>`;
+  w.appendChild(tot);
+  // ---- busca por empresa ----
+  const search=el('input','search'); search.placeholder='Buscar empresa…'; w.appendChild(search);
+  // ---- agrupar por mês ou por cliente ----
+  if(S.visGroup!=='cliente'&&S.visGroup!=='mes') S.visGroup='mes';
+  const chips=el('div','fchips');
+  [['mes','Por mês'],['cliente','Por cliente']].forEach(([k,l])=>{
+    const ch=el('button','fchip'+(S.visGroup===k?' on':''),l);
+    ch.dataset.k=k; ch.onclick=()=>{ S.visGroup=k; $$('.fchip',chips).forEach(x=>x.classList.toggle('on',x.dataset.k===k)); draw(search.value); };
+    chips.appendChild(ch);
+  });
+  w.appendChild(chips);
+  const holder=el('div'); w.appendChild(holder);
+  const visRow=v=>{
+    const c=clientById(v.clientId); if(!c) return null;
+    const done=!!v.checkOut; const st=done?{pill:'done',label:'Concluída'}:{pill:'prog',label:'Em andamento'};
     const tp=isAuditType(v.tipo)?tipoInfo(v.tipo).short:'Visita de assessoria';
-    const row=el('div','crow crow-'+st.pill);
+    const s=stats(v); const nA=planoItens(v).length;
+    const dia=(v.checkIn&&v.checkIn.ts)?(fmtTS(v.checkIn.ts)||'').split(' ')[0]:'';
+    const resumo=done?`Conformidade ${s.pct}% · ${s.conf} C / ${s.nc} NC · ${nA} ${nA===1?'ação':'ações'} no plano`:`${s.answered}/${s.total} itens respondidos`;
+    const row=el('div','crow vrow crow-'+st.pill);
     row.innerHTML=`<div class="cav">${esc(initials(c.name))}</div>
       <div class="cmain"><div class="cname">${esc(c.name)}</div>
-        <div class="csub">${esc(tp)} · ${esc(v.mes||'')}${v.checkIn?(' · '+esc(fmtTS(v.checkIn))):''}</div></div>
-      <div class="cright"><span class="pill ${st.pill}">${st.label}</span></div>`;
-    row.onclick=()=>openClient(c.id);
-    holder.appendChild(row);
-  });
+        <div class="csub">${esc(tp)} · ${esc(v.mes||'')}${dia?' · '+esc(dia):''}</div>
+        <div class="vres">${esc(resumo)}</div></div>
+      <div class="cright"><span class="pill ${st.pill}">${st.label}</span><span class="rr-go">ver relatório ›</span></div>`;
+    row.onclick=()=>abrirRelatorio(v);
+    return row;
+  };
+  const draw=(q='')=>{
+    holder.innerHTML='';
+    const qq=norm(q);
+    const items=mine.filter(v=>{ const c=clientById(v.clientId); return c && (!qq || norm(c.name).includes(qq) || norm(c.locality||'').includes(qq) || norm(c.sgg||'').includes(qq)); });
+    if(!items.length){ holder.appendChild(el('div','empty','Nenhuma visita encontrada para essa busca.')); return; }
+    holder.appendChild(el('div','listcount',`${items.length} visita${items.length>1?'s':''}`));
+    const groups=[]; const idx={};
+    items.forEach(v=>{ const key=S.visGroup==='cliente'?clientById(v.clientId).name:(v.mes||'Sem competência'); if(idx[key]===undefined){ idx[key]=groups.length; groups.push([key,[]]); } groups[idx[key]][1].push(v); });
+    groups.forEach(([k,arr])=>{
+      holder.appendChild(el('div','sectlabel',`<span>${esc(k)} · ${arr.length}</span><span class="ln"></span>`));
+      arr.forEach(v=>{ const r=visRow(v); if(r) holder.appendChild(r); });
+    });
+  };
+  search.oninput=()=>draw(search.value); draw();
 }
 function tecAgenda(w,m){
   w.appendChild(el('p','eyebrow',`${esc(m.mes)} · ${esc(S.tech)}`));
