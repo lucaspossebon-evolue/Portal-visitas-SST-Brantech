@@ -253,9 +253,11 @@
   .mat{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F1F4F2}
   .mat:last-child{border-bottom:none}
   .mat .ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:14px;flex-shrink:0}
-  .ic.DDS{background:var(--blue-soft)} .ic.Cartilha{background:var(--soft)}
-  .ic.Cartaz{background:var(--amber-soft)} .ic.Comprovante{background:#EFEAF7}
-  .ic.Relatório{background:#F1F4F2} .ic.Outro{background:#F1F4F2}
+  .ic{background:var(--surface-2);color:var(--brand);border:1px solid var(--line-2)}
+  .ic.DDS,.ic.Cartilha,.ic.Cartaz,.ic.Comprovante,.ic.Relatório,.ic.Outro{background:var(--surface-2)}
+  .mat .ic svg,.lib .ic svg,.pnl-iacta .ic svg{width:18px;height:18px}
+  .btn svg{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+  .linkrow svg{width:17px;height:17px;vertical-align:-3px;margin-right:7px;color:var(--brand)}
   .mat .mn{font-weight:700;font-size:13.5px;line-height:1.25}
   .mat .mm{font-size:11.5px;color:var(--muted);margin-top:1px}
   .doc{background:#fff;border:1px solid var(--line);border-radius:13px;overflow:hidden}
@@ -440,6 +442,9 @@
   .vt .n{display:block;font-family:var(--disp);font-size:20px;font-weight:800;line-height:1;color:var(--ink);letter-spacing:-.4px}
   .vt.ok .n{color:var(--ok)}
   .vt .l{display:block;font-size:10px;color:var(--muted);font-weight:600;margin-top:4px;line-height:1.2}
+  .vt.clk{cursor:pointer;transition:transform .08s ease,box-shadow .15s ease,border-color .15s ease}
+  .vt.clk:hover{transform:translateY(-1px);border-color:var(--ok-line)}
+  .vt.active{border-color:var(--brand);box-shadow:0 0 0 1.5px var(--brand) inset}
   /* linha de visita com resumo + atalho para o relatório */
   .vrow .cright{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px}
   .vrow .rr-go{color:var(--brand);font-weight:700;font-size:11px;white-space:nowrap}
@@ -678,10 +683,16 @@
   .cancchips .cchip{font-size:12.5px;font-weight:600;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:7px 12px;cursor:pointer}
   .cancchips .cchip.on{border-color:var(--no);color:var(--no)}
   .sv-foco{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--brand);background:var(--soft);border-radius:10px;padding:2px 8px;margin-left:8px;vertical-align:1px}
-  .focoedit .focorow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
-  .focoedit .focorow.cur{background:var(--soft);border-radius:9px;padding:9px 11px;border-bottom:none;margin:2px 0}
-  .focoedit .focorow .fm{flex:0 0 148px;font-weight:700;font-size:13px;color:var(--ink)}
-  .focoedit .focorow select{flex:1;min-width:0}
+  .foco-intro{display:flex;gap:12px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line-2);border-radius:14px;padding:14px 16px;margin:4px 0 16px}
+  .foco-intro .fi-ic{flex:0 0 40px;height:40px;border-radius:10px;background:#fff;border:1px solid var(--ok-line);color:var(--brand);display:grid;place-items:center}
+  .foco-intro b{font-size:14px;color:var(--ink)} .foco-intro p{margin:4px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45}
+  .focogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .fcard{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 13px;box-shadow:var(--shadow)}
+  .fcard.cur{border-color:var(--brand);background:var(--soft)}
+  .fc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;min-height:22px}
+  .fc-mes{font-weight:800;font-size:13.5px;color:var(--ink);letter-spacing:-.2px}
+  .fc-badge{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--brand);background:#fff;border:1px solid var(--ok-line);padding:3px 7px;border-radius:999px}
+  .fcard select{width:100%}
   /* ===== Casca unificada: painel lateral branco à esquerda ===== */
   .railnav{display:none}
   @media (min-width:900px){
@@ -707,8 +718,8 @@
     body.logged .railnav{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:256px;
       background:var(--deep);border-right:1px solid rgba(255,255,255,.07);z-index:40;padding:0}
     .railnav .rl-brand{display:flex;align-items:center;gap:10px;padding:16px 16px 12px}
-    .railnav .rl-logo{display:flex;align-items:center;justify-content:center;width:100%;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:11px;padding:9px 12px}
-    .railnav .rl-logo img{display:block;height:36px;width:auto;max-width:100%;object-fit:contain}
+    .railnav .rl-logo{display:flex;align-items:center;justify-content:center;width:100%;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:11px;padding:7px 10px}
+    .railnav .rl-logo img{display:block;width:100%;height:auto;max-height:54px;object-fit:contain}
     .railnav .rl-brand .mk{width:34px;height:34px;border-radius:9px;background:#fff;color:var(--deep);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0}
     .railnav .rl-brand b{font-size:15px;font-weight:800;color:#fff;line-height:1;display:block}
     .railnav .rl-brand span{display:block;font-size:10px;font-weight:700;letter-spacing:1.3px;color:#8FB3A0;text-transform:uppercase;margin-top:3px}
@@ -1493,7 +1504,39 @@ function renderRail(){
 /* ---- formato painel (dashboard) com dados reais ---- */
 function pnlDist(arr,keyFn){ const m={}; arr.forEach(x=>{ const k=keyFn(x)||'Sem segmento'; m[k]=(m[k]||0)+1; }); return Object.entries(m).sort((a,b)=>{ if(a[0]==='Sem segmento')return 1; if(b[0]==='Sem segmento')return -1; return b[1]-a[1]; }); }
 function pnlBars(pairs){ const mx=Math.max(1,...pairs.map(p=>p[1])); return pairs.map(([k,v])=>`<div class="pnl-r"><span class="k">${esc(k)}</span><span class="trk"><i style="width:${Math.round(v/mx*100)}%"></i></span><span class="v">${v}</span></div>`).join(''); }
-function pnlMatIcon(t){ return ({DDS:'💬',Cartilha:'📘',Cartaz:'📄',Comprovante:'🧾','Relatório':'📊'}[t]||'📎'); }
+const SIC={
+ chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+ book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+ poster:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.7"/><path d="m21 15-4.5-4.5L6 21"/>',
+ receipt:'<path d="M5 2v20l2-1.3L9 22l2-1.3L13 22l2-1.3L17 22l2-1.3V2l-2 1.3L15 2l-2 1.3L11 2 9 3.3 7 2 5 3.3Z"/><path d="M8 8h8M8 12h8"/>',
+ chart:'<path d="M3 3v18h18"/><path d="M8 16v-4M13 16V8M18 16v-6"/>',
+ doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+ users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+ shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+ pulse:'<path d="M3 12h4l2 6 4-12 2 6h6"/>',
+ folder:'<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z"/>',
+ clipboard:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+ brain:'<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1.5 5.6V17a2 2 0 0 0 4 0"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 1.5 5.6V17a2 2 0 0 1-4 0"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="M12 4.5v15"/>',
+ flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2 2z"/>',
+ chair:'<path d="M5 11a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3H5z"/><path d="M6 14v5M18 14v5"/><path d="M7 9V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+ ladder:'<path d="M7 3v18M17 3v18M7 8h10M7 12h10M7 16h10"/>',
+ bolt:'<path d="M13 2 3 14h7l-1 8 10-12h-7z"/>',
+ drop:'<path d="M12 2.7S6 9 6 14a6 6 0 0 0 12 0c0-5-6-11.3-6-11.3z"/>',
+ cap:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1 2.7 3 6 3s6-2 6-3v-5"/>',
+ play:'<path d="M7 4v16l13-8z"/>',
+ share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M8 6l4-4 4 4"/><path d="M12 2.5v13"/>',
+ eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',
+ calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/>'
+};
+function sv(n,sz){ const s=sz||18; return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(SIC[n]||SIC.doc)+'</svg>'; }
+const AUDICO={nr07:'pulse',nr05:'users',nr06:'shield',acomp:'folder',pgr:'clipboard',psico:'brain',inc:'flame',ergo:'chair',nr12:'gear',nr35:'ladder',nr10:'bolt',nr24:'drop',treino:'cap',assessoria:'clipboard'};
+const MATICO={DDS:'chat',Cartilha:'book',Cartaz:'poster',Comprovante:'receipt','Relatório':'chart',Outro:'doc'};
+function audIco(t){ return sv(AUDICO[t]||'shield'); }
+function matIco(t){ return sv(MATICO[t]||'doc'); }
+function pnlMatIcon(t){ return matIco(t); }
 function pnlMats(){ try{ return allLib(); }catch(e){ return LIB; } }
 function pnlFocoNR(f){ const mm=(f||'').match(/\((.*)\)/); return mm?mm[1]:''; }
 function pnlWire(root,fn){ root.querySelectorAll('[data-go]').forEach(x=>{ const g=x.getAttribute('data-go'); const act=e=>{ e.preventDefault(); e.stopPropagation(); fn(g); }; x.addEventListener('click',act); x.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ') act(e); }); }); }
@@ -1699,7 +1742,7 @@ function vDash(){
     <div class="dk ${late?'no':''}"><span class="n">${late}</span><span class="l">atrasadas</span></div>`;
   w.appendChild(sm);
 
-  const bl=el('button','linkrow','📚 Biblioteca de materiais');
+  const bl=el('button','linkrow',sv('book')+' Biblioteca de materiais');
   bl.onclick=()=>go('lib'); w.appendChild(bl);
 
   const search=el('input','search'); search.placeholder='Buscar cliente, cidade ou SGG…'; w.appendChild(search);
@@ -1756,13 +1799,16 @@ function tecVisitas(w,m){
   const pcts=mine.filter(v=>v.checkOut).map(v=>stats(v).pct);
   const pctAvg=pcts.length?Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length):null;
   const acoes=mine.reduce((s,v)=>s+planoItens(v).length,0);
+  if(!['all','done','prog','acoes'].includes(S.visStatus)) S.visStatus='all';
+  const A=f=>'vt clk'+(S.visStatus===f?' active':'');
   const tot=el('div','vtot');
-  tot.innerHTML=`<div class="vt"><span class="n">${mine.length}</span><span class="l">visitas</span></div>
-    <div class="vt ok"><span class="n">${concl}</span><span class="l">concluídas</span></div>
-    <div class="vt"><span class="n">${prog}</span><span class="l">em andamento</span></div>
+  tot.innerHTML=`<div class="${A('all')}" data-f="all"><span class="n">${mine.length}</span><span class="l">visitas</span></div>
+    <div class="${A('done')} ok" data-f="done"><span class="n">${concl}</span><span class="l">concluídas</span></div>
+    <div class="${A('prog')}" data-f="prog"><span class="n">${prog}</span><span class="l">em andamento</span></div>
     <div class="vt"><span class="n">${pctAvg!=null?pctAvg+'%':'—'}</span><span class="l">conformidade média</span></div>
-    <div class="vt"><span class="n">${acoes}</span><span class="l">ações no plano</span></div>`;
+    <div class="${A('acoes')}" data-f="acoes"><span class="n">${acoes}</span><span class="l">ações no plano</span></div>`;
   w.appendChild(tot);
+  $$('.vt.clk',tot).forEach(t=>{ t.onclick=()=>{ S.visStatus=t.dataset.f; $$('.vt',tot).forEach(x=>x.classList.toggle('active',x.dataset.f===S.visStatus)); draw(search.value); }; });
   // ---- busca por empresa ----
   const search=el('input','search'); search.placeholder='Buscar empresa…'; w.appendChild(search);
   // ---- agrupar por mês ou por cliente ----
@@ -1794,8 +1840,13 @@ function tecVisitas(w,m){
   const draw=(q='')=>{
     holder.innerHTML='';
     const qq=norm(q);
-    const items=mine.filter(v=>{ const c=clientById(v.clientId); return c && (!qq || norm(c.name).includes(qq) || norm(c.locality||'').includes(qq) || norm(c.sgg||'').includes(qq)); });
-    if(!items.length){ holder.appendChild(el('div','empty','Nenhuma visita encontrada para essa busca.')); return; }
+    const items=mine.filter(v=>{
+      if(S.visStatus==='done'&&!v.checkOut) return false;
+      if(S.visStatus==='prog'&&v.checkOut) return false;
+      if(S.visStatus==='acoes'&&planoItens(v).length===0) return false;
+      const c=clientById(v.clientId); return c && (!qq || norm(c.name).includes(qq) || norm(c.locality||'').includes(qq) || norm(c.sgg||'').includes(qq));
+    });
+    if(!items.length){ holder.appendChild(el('div','empty','Nenhuma visita encontrada para esse filtro.')); return; }
     holder.appendChild(el('div','listcount',`${items.length} visita${items.length>1?'s':''}`));
     const groups=[]; const idx={};
     items.forEach(v=>{ const key=S.visGroup==='cliente'?clientById(v.clientId).name:(v.mes||'Sem competência'); if(idx[key]===undefined){ idx[key]=groups.length; groups.push([key,[]]); } groups[idx[key]][1].push(v); });
@@ -1834,7 +1885,7 @@ function tecFoco(w,m){
   if(mats.length){
     const card=el('div','card');
     mats.forEach(mat=>{
-      const row=el('div','mat',`<div class="ic ${mat.tipo}">${ICON[mat.tipo]||'📎'}</div>
+      const row=el('div','mat',`<div class="ic ${mat.tipo}">${matIco(mat.tipo)}</div>
         <div class="grow"><div class="mn">${esc(mat.titulo)}</div>
         <div class="mm">${esc(mat.tipo)} · ${esc(mat.nr||'—')} · ${esc(mat.segmento||'Todos os segmentos')}</div></div>`);
       row.onclick=()=>openMatDetail(mat,null);
@@ -1844,7 +1895,7 @@ function tecFoco(w,m){
   } else {
     w.appendChild(el('div','empty','Sem material específico do mês na biblioteca.'));
   }
-  const bl=el('button','btn ghost sm','📚 Ver biblioteca completa'); bl.style.marginTop='9px'; bl.onclick=()=>go('lib'); w.appendChild(bl);
+  const bl=el('button','btn ghost sm',sv('book',16)+' Ver biblioteca completa'); bl.style.marginTop='9px'; bl.onclick=()=>go('lib'); w.appendChild(bl);
 }
 
 /* ================= hub do cliente ================= */
@@ -3026,16 +3077,22 @@ function adminFoco(w){
   const meses=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const plano=Object.assign({},DEFAULT_FOCO,DB.foco||{});
   const nowM=new Date().getMonth()+1;
-  const card=el('div','focoedit');
-  card.innerHTML='<p class="sub" style="margin:4px 0 12px">Defina a auditoria foco de cada mês. Ao iniciar uma visita, o tema do mês já vem pré-selecionado — a menos que o cliente tenha um tema agendado.</p>'
-    + meses.map((nome,i)=>{ const mn=i+1; const cur=nowM===mn;
-        return '<div class="focorow'+(cur?' cur':'')+'"><span class="fm">'+nome+(cur?' · mês atual':'')+'</span><select data-m="'+mn+'">'+tipoOptions(plano[mn])+'</select></div>'; }).join('')
-    + '<button class="btn green" id="foco_save" style="margin-top:14px">Salvar plano do ano</button>';
-  w.appendChild(card);
-  $('#foco_save',card).onclick=async()=>{
-    const novo={}; $$('select[data-m]',card).forEach(s=>{ novo[s.dataset.m]=s.value; });
+  const intro=el('div','foco-intro');
+  intro.innerHTML=`<div class="fi-ic">${sv('target',20)}</div><div><b>Plano de foco do ano</b><p>Defina a auditoria foco de cada mês. Ao iniciar uma visita, o tema do mês já vem pré-selecionado — a menos que o cliente tenha um tema agendado.</p></div>`;
+  w.appendChild(intro);
+  const grid=el('div','focogrid');
+  meses.forEach((nome,i)=>{ const mn=i+1; const cur=nowM===mn;
+    const fc=el('div','fcard'+(cur?' cur':''));
+    fc.innerHTML=`<div class="fc-top"><span class="fc-mes">${nome}</span>${cur?'<span class="fc-badge">mês atual</span>':''}</div><select data-m="${mn}">${tipoOptions(plano[mn])}</select>`;
+    grid.appendChild(fc);
+  });
+  w.appendChild(grid);
+  const save=el('button','btn green','Salvar plano do ano'); save.style.marginTop='16px';
+  save.onclick=async()=>{
+    const novo={}; $$('select[data-m]',grid).forEach(s=>{ novo[s.dataset.m]=s.value; });
     DB.foco=novo; await store.set(K.foco,novo); toast('Plano do ano salvo.');
   };
+  w.appendChild(save);
 }
 function openAgendaSheet(c){
   const sch=agenda(c.id);
@@ -3082,7 +3139,7 @@ function adminMateriais(w){
       const c=el('div','card');
       items.forEach(m=>{
         const own=(DB.libExtra||[]).some(x=>x.id===m.id);
-        const row=el('div','lib',`<div class="ic ${m.tipo}">${ICON[m.tipo]||'📎'}</div>
+        const row=el('div','lib',`<div class="ic ${m.tipo}">${matIco(m.tipo)}</div>
           <div class="grow"><div class="ln">${esc(m.titulo)}${own?' <span class="editado">próprio</span>':''}</div>
           <div class="lm"><span class="tagseg">${esc(m.segmento||'—')}</span>
             ${m.pdf?`<span class="tagpdf">PDF ${m.kb||matKb(m.pdf)}KB</span>`:''}${rotFor(m)?' <span class="tagpdf">roteiro</span>':''} ${esc(m.tipo)} · ${esc(m.nr||'—')} · ${esc(m.mes||'—')}</div></div>
@@ -3176,20 +3233,20 @@ function adminAuditorias(w){
   const c1=el('div','card');
   AUD_BUILTIN.forEach(t=>{
     const over=DB.auditX&&DB.auditX[t]&&DB.auditX[t].base===t;
-    const row=el('div','lib',`<div class="ic">${(TIPOS[t]&&TIPOS[t].icon)||'📝'}</div>
+    const row=el('div','lib',`<div class="ic">${audIco(t)}</div>
       <div class="grow"><div class="ln">${esc(TIPOS[t].short)}${over?' <span class="editado">editada</span>':''}</div>
       <div class="lm">${auditItemCount(t)} itens · ${esc(TIPOS[t].foco||'')}</div></div>
       <div class="go">editar ›</div>`);
     row.onclick=()=>openAuditEditor(t); c1.appendChild(row);
   });
-  c1.appendChild(el('div','lib',`<div class="ic">🔎</div><div class="grow"><div class="ln">${esc(TIPOS.nr07.short)}</div><div class="lm">padrão do sistema · varia conforme a duração contratada</div></div><div class="go" style="color:var(--muted)">—</div>`));
+  c1.appendChild(el('div','lib',`<div class="ic">${sv('pulse')}</div><div class="grow"><div class="ln">${esc(TIPOS.nr07.short)}</div><div class="lm">padrão do sistema · varia conforme a duração contratada</div></div><div class="go" style="color:var(--muted)">—</div>`));
   w.appendChild(c1);
   const cs=customAudits();
   w.appendChild(el('div','sectlabel','<span>Auditorias personalizadas</span><span class="ln"></span>'));
   const c2=el('div','card');
   if(!cs.length) c2.appendChild(el('div','note info','Nenhuma auditoria personalizada ainda. Toque em “＋ nova auditoria” para criar a sua.'));
   cs.forEach(d=>{
-    const row=el('div','lib',`<div class="ic">${esc(d.icon||'📝')}</div>
+    const row=el('div','lib',`<div class="ic">${audIco(d.id)}</div>
       <div class="grow"><div class="ln">${esc(d.label||d.id)} <span class="editado">própria</span></div>
       <div class="lm">${(d.itens||[]).length} itens · ${esc(d.foco||'')}</div></div>
       <div class="go">editar ›</div>`);
@@ -3405,10 +3462,10 @@ function openMatDetail(mat, cid){
   sh.innerHTML=`<h3>${esc(mat.titulo)}</h3>
     <p class="hint">${esc(mat.tipo)} · ${esc(mat.segmento)} · ${esc(mat.nr)} · tema de ${esc(mat.mes)}</p>
     <div class="stack">
-      ${temRoteiro?'<button class="btn green" id="md_rot">▶️ Aplicar o DDS — roteiro na tela</button>':''}
-      ${temPdf?`<button class="btn ${temRoteiro?'ghost':'green'} sm" id="md_share">📤 Compartilhar PDF com o cliente</button>
-      <button class="btn ghost sm" id="md_open">👁️ Abrir / imprimir o PDF</button>`:''}
-      ${(cid&&!temPdf)?'<button class="btn ghost sm" id="md_reg">✓ Registrar entrega na visita</button>':''}
+      ${temRoteiro?`<button class="btn green" id="md_rot">${sv('play',16)} Aplicar o DDS — roteiro na tela</button>`:''}
+      ${temPdf?`<button class="btn ${temRoteiro?'ghost':'green'} sm" id="md_share">${sv('share',16)} Compartilhar PDF com o cliente</button>
+      <button class="btn ghost sm" id="md_open">${sv('eye',16)} Abrir / imprimir o PDF</button>`:''}
+      ${(cid&&!temPdf)?`<button class="btn ghost sm" id="md_reg">${sv('check',16)} Registrar entrega na visita</button>`:''}
       <button class="btn ghost sm" id="md_close">Fechar</button>
     </div>`;
   bg.appendChild(sh); document.body.appendChild(bg);
