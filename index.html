@@ -1667,31 +1667,29 @@ function gauge(p){ const r=48,L=2*Math.PI*r; return `<svg width="112" height="11
 /* ===== Gerar PDF do relatório e compartilhar o arquivo ===== */
 function loadScript(src){ return new Promise((res,rej)=>{ if([...document.scripts].some(s=>s.src===src)){ res(); return; } const s=document.createElement('script'); s.src=src; s.onload=()=>res(); s.onerror=()=>rej(new Error('load')); document.head.appendChild(s); }); }
 async function baixarPDF(cid,mes){
+  let win=null; try{ win=window.open('','_blank'); if(win&&win.document){ win.document.write('<!doctype html><meta charset="utf-8"><title>Relatório</title><body style="font-family:system-ui,sans-serif;padding:26px;color:#0B3B34;background:#eef1f0">Gerando o relatório em PDF, aguarde…</body>'); } }catch(e){}
   rMes=mes; S.cur=cid; relView='doc'; rRelatorio();
-  const src=document.querySelector('#scr-relatorio .doc'); if(!src){ toast('Abra o relatório primeiro.'); return; }
-  toast('Preparando o PDF…');
+  const src=document.querySelector('#scr-relatorio .doc'); if(!src){ if(win)try{win.close();}catch(e){} toast('Abra o relatório primeiro.'); return; }
   try{
     if(!window.html2canvas) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
     if(!(window.jspdf&&window.jspdf.jsPDF)) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
-  }catch(e){ toast('Sem internet para gerar o PDF agora. Use "Gerar link do relatório".'); return; }
-  const clone=src.cloneNode(true);
-  try{ await inlineFotos(clone); }catch(e){}
+  }catch(e){ if(win)try{win.close();}catch(x){} toast('Sem internet para gerar o PDF. Use "Gerar link do relatório".'); return; }
+  const clone=src.cloneNode(true); try{ await inlineFotos(clone); }catch(e){}
   const holder=document.createElement('div'); holder.className='app'; holder.style.cssText='position:fixed;left:-99999px;top:0;width:780px;background:#fff;padding:16px'; holder.appendChild(clone); document.body.appendChild(holder);
   try{
     const canvas=await html2canvas(clone,{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:812});
     const {jsPDF}=window.jspdf; const pdf=new jsPDF('p','mm','a4');
     const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
-    const imgW=pw, imgH=canvas.height*pw/canvas.width;
-    const img=canvas.toDataURL('image/jpeg',0.9);
-    let heightLeft=imgH, position=0;
-    pdf.addImage(img,'JPEG',0,position,imgW,imgH); heightLeft-=ph;
+    const imgW=pw, imgH=canvas.height*pw/canvas.width; const img=canvas.toDataURL('image/jpeg',0.9);
+    let heightLeft=imgH, position=0; pdf.addImage(img,'JPEG',0,position,imgW,imgH); heightLeft-=ph;
     while(heightLeft>0){ position-=ph; pdf.addPage(); pdf.addImage(img,'JPEG',0,position,imgW,imgH); heightLeft-=ph; }
     const c=S.clients[cid]; const nome='Relatorio_'+((c&&c.nome)||'').replace(/[^a-z0-9]/gi,'_').slice(0,28)+'_'+mLabel(c,mes==='anual'?10:mes).replace('/','-')+'.pdf';
-    const blob=pdf.output('blob'); const file=new File([blob],nome,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:'Relatório SST'}); }catch(e){} }
-    else{ const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),5000); }
-    toast('PDF pronto');
-  }catch(e){ toast('Não consegui gerar o PDF. Tente "Gerar link do relatório".'); }
+    const blob=pdf.output('blob'); const url=URL.createObjectURL(blob);
+    if(win){ try{ win.location.href=url; }catch(e){ win=null; } }
+    if(!win){ const file=new File([blob],nome,{type:'application/pdf'}); if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:'Relatório SST'}); }catch(e){} } else { const a=document.createElement('a'); a.href=url; a.download=nome; document.body.appendChild(a); a.click(); a.remove(); } }
+    setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(e){} },60000);
+    toast('Relatório em PDF pronto');
+  }catch(e){ if(win)try{win.close();}catch(x){} toast('Não consegui gerar o PDF. Tente "Gerar link do relatório".'); }
   finally{ holder.remove(); }
 }
 
@@ -1812,7 +1810,7 @@ function rRelatorio(){
 function repToolbar(c,feitas,cur){
   const temBase=!!(c.visitas[0]&&c.visitas[0].feita);
   return `${me().perfil==='gestao'?`<button class="btn btn-ghost" style="margin-bottom:10px" onclick="voltarRel()">← Todos os relatórios</button><div style="font-weight:700;color:var(--brand);margin-bottom:8px">${esc(c.nome)}</div>`:''}<div class="rep-bar"><div class="mchips">${feitas.map(i=>`<button class="chip ${i===cur?'on':''}" onclick="rMes=${i};render()">✓ ${mLabel(c,i)}</button>`).join('')}${temBase?`<button class="chip ${cur==='anual'?'on':''}" style="${cur==='anual'?'':'border-color:var(--brand-2);color:var(--brand-2)'}" onclick="rMes='anual';render()">Relatório do ano</button>`:''}</div>
-  <button class="btn btn-primary" onclick="baixarPDF(S.cur, rMes)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>Baixar / Compartilhar PDF</button></div>
+  <button class="btn btn-primary" onclick="baixarPDF(S.cur, rMes)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>Abrir / Compartilhar PDF</button></div>
   <p class="rep-note" style="margin:0 2px 12px">Na versão publicada no endereço da Brantech, o botão gera o PDF igual ao da Auditoria. Dentro da visualização do Claude, a impressão pode ficar bloqueada.</p>`;
 }
 function temaTable(ids,cols,grp){ /* cols: [[label,getter]] */
