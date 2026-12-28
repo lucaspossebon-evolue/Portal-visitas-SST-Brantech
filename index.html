@@ -797,6 +797,20 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 .pav{width:40px;height:40px;border-radius:50%;background:var(--brand,#0B3B34);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
 .mtag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;background:#EDF1EF;color:var(--brand,#0B3B34);font-weight:600}
 .matfl{padding:9px 11px;border:1.5px solid #dfe3e6;border-radius:10px;font-size:14px;background:#fff;flex:1}
+/* Modal (folha) — usado por materiais e prévia de segmento */
+.sheet-bg{position:fixed;inset:0;z-index:10000;background:rgba(10,30,25,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.28);-webkit-overflow-scrolling:touch}
+.sheet-lg{max-height:92vh}
+.sheet-hd{display:flex;align-items:center;gap:10px;padding:16px 18px 10px;position:sticky;top:0;background:#fff;border-bottom:1px solid #eef1f3;z-index:1}
+.sheet-t{font-weight:800;color:var(--brand,#0B3B34);font-size:16px}
+.sheet-s{font-size:12px;color:#8a98a4;margin-top:2px}
+.sheet-bd{padding:14px 18px 24px}
+.xbtn{margin-left:auto;background:#eef1f3;border:0;width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer;color:#556;flex:0 0 auto}
+.sheet-hd .grow{flex:1;min-width:0}
+/* corrige sobreposição Data/Técnico */
+.vinfo .fld{min-width:0}
+.vinfo .fld input,.vinfo .fld select{width:100%;box-sizing:border-box;min-width:0}
+.vinfo .fld label{white-space:normal;overflow:hidden;text-overflow:ellipsis}
 </style>
 
 <div id="gate" class="gate"><div class="gate-card">
@@ -1623,10 +1637,10 @@ function rVisita(){
     <div class="fld full" style="grid-column:1/-1"><label>Quem acompanhou no cliente</label><input value="${esc(v.acompanhante??c.acompanhante)}" placeholder="Nome" onchange="setV(${i},'acompanhante',this.value)"></div>
   </div>${v.ag?`<div class="ag-line"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Agendada para ${wday(v.ag.data)}, ${fdt(v.ag.data)} às ${v.ag.hora} · ${esc(uName(v.ag.tec))}${v.inicio?` · iniciada às ${v.inicio}`:''}</div>`:''}${c.exemplo&&v.feita?'<div style="margin-top:9px"><span class="ex-tag" style="margin:0">resultados de exemplo</span></div>':''}</div>
   <div class="card pad" id="checkin-card" style="margin-bottom:12px${!v.checkin&&!v.feita?';border:1.5px solid #F1D4A8;background:#FDF2E3':''}">${v.checkin?`<div style="font-size:13px"><b>Check-in:</b> ${esc(v.checkin.hora)} ${v.checkin.lat?'· <span style="color:var(--ok);font-weight:700">local confirmado</span>':'· <span style="color:var(--pc)">sem localização</span>'}${v.checkin.por?' · '+esc(v.checkin.por):''}</div>${v.checkout?`<div style="font-size:13px;margin-top:5px"><b>Check-out:</b> ${esc(v.checkout.hora)} ${v.checkout.lat?'· <span style="color:var(--ok);font-weight:700">local confirmado</span>':'· sem localização'}${v.checkout.por?' · '+esc(v.checkout.por):''}</div>`:(v.feita?'':`<div class="mini" style="margin-top:6px;color:var(--muted)">O check-out é registrado automaticamente ao concluir a visita.</div>`)}`:`<div style="font-size:13px;font-weight:700;color:var(--brand);margin-bottom:6px">📍 Check-in obrigatório</div><p class="mini" style="margin:0 0 10px;color:var(--muted)">Confirme sua chegada ao cliente para começar. A localização fica registrada na auditoria.</p><button class="btn btn-primary" style="width:100%" onclick="checkinNow(${i})">Fazer check-in</button>`}</div>
-  ${cycSection(i)}
+  ${(v.checkin||v.feita)?cycSection(i):'<div class="card pad" style="text-align:center;color:var(--muted);font-size:13px;padding:22px 14px">Faça o <b>check-in</b> acima para ver as perguntas da auditoria.</div>'}
   
   ${v.feita?matSugestaoHTML(c,i):''}
-  <div class="gen-card fin-card"><div class="gen-h">${v.feita?'Visita concluída':'Fechar a visita'}</div><p class="gen-sub">${v.feita?'Você ainda pode ajustar respostas. O relatório e o índice se atualizam sozinhos.':'Perguntas parciais ou não conformes pedem observação. Elas voltam primeiro nas próximas auditorias temáticas.'}</p>
+  <div class="gen-card fin-card" style="${(v.checkin||v.feita)?'':'display:none'}"><div class="gen-h">${v.feita?'Visita concluída':'Fechar a visita'}</div><p class="gen-sub">${v.feita?'Você ainda pode ajustar respostas. O relatório e o índice se atualizam sozinhos.':'Perguntas parciais ou não conformes pedem observação. Elas voltam primeiro nas próximas auditorias temáticas.'}</p>
   <button class="btn btn-primary" style="width:100%" onclick="${v.feita?`rMes=${i};go('relatorio')`:`concluir(${i})`}">${v.feita?'Abrir relatório':'Concluir visita e gerar relatório'}</button></div>`;
   audTop(i); cycTop(i);
 }
