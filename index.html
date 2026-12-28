@@ -1183,7 +1183,7 @@ function renderNav(){
   return;
   document.getElementById('nav').innerHTML=NAV.map(([id,lb,d])=>`<button class="${id===on?'on':''}" onclick="go('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg><span class="lb">${lb}</span></button>`).join('');
 }
-function go(id){ screen=id; if(id!=='biblioteca') libMode=null; render(); window.scrollTo(0,0); }
+function go(id){ screen=id; if(id!=='biblioteca') libMode=null; if(id==='relatorio' && me().perfil==='gestao') relView='lista'; render(); window.scrollTo(0,0); }
 function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2600); }
 function ring(p,size=46,sw=5,col='var(--ok)'){ const r=(size-sw)/2, L=2*Math.PI*r; return `<svg width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#E9EEEC" stroke-width="${sw}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${L*p/100} ${L}"/></svg>`; }
 function hmin(min){ const h=Math.floor(min/60), m=min%60; return h?`${h}h${m?String(m).padStart(2,'0'):''}`:`${m} min`; }
@@ -1434,6 +1434,14 @@ function rPlano(){
 
 /* ---------------- ANO ---------------- */
 function setCli(k,v){ const c=C(); c[k]=k==='pacoteH'?+v:v; save(); try{pushClient(S.cur);}catch(e){} header(); rAno(); }
+
+/* ===== Contatos do cliente (vários e-mails e WhatsApps) ===== */
+function fmtFone(f){ const d=(f||'').replace(/\D/g,''); if(d.length>=11) return '('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7); if(d.length>=10) return '('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6); return f; }
+function addEmail(){ const el=document.getElementById('cli-email'); const v=(el.value||'').trim(); if(!v) return; if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ toast('E-mail inválido'); return; } const c=C(); c.emails=c.emails||[]; if(!c.emails.includes(v)) c.emails.push(v); save(); try{pushClient(S.cur);}catch(e){} rAno(); }
+function delEmail(k){ const c=C(); (c.emails||[]).splice(k,1); save(); try{pushClient(S.cur);}catch(e){} rAno(); }
+function addFone(){ const el=document.getElementById('cli-fone'); const v=(el.value||'').replace(/\D/g,''); if(!v) return; if(v.length<10){ toast('Informe o DDD + número'); return; } const c=C(); c.fones=c.fones||[]; if(!c.fones.includes(v)) c.fones.push(v); save(); try{pushClient(S.cur);}catch(e){} rAno(); }
+function delFone(k){ const c=C(); (c.fones||[]).splice(k,1); save(); try{pushClient(S.cur);}catch(e){} rAno(); }
+
 function clienteCfg(c){
   if(!can('plano')) return '';
   return `<details class="card pad" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;font-size:13px;color:var(--brand)">Dados do cliente</summary><div class="cfg-grid" style="margin-top:10px">
@@ -1441,7 +1449,14 @@ function clienteCfg(c){
     <div class="fld"><label>Segmento</label><select onchange="setCli('segmento',this.value)">${Object.entries(SEGS).map(([k,v])=>`<option value="${k}" ${k===c.segmento?'selected':''}>${v}${SEGB[k]?'':' (base em construção)'}</option>`).join('')}</select></div>
     <div class="fld"><label>Pacote por visita</label><select onchange="setCli('pacoteH',this.value)">${[1,2,4,8,16].map(h=>`<option value="${h}" ${h===c.pacoteH?'selected':''}>${h}h</option>`).join('')}</select></div>
     <div class="fld"><label>Primeira visita</label><input type="month" value="${c.inicio}" onchange="if(this.value)setCli('inicio',this.value)"></div>
-    <div class="fld"><label>Técnico Brantech</label><input value="${esc(c.tecnico)}" onchange="setCli('tecnico',this.value)"></div></div></details>`;
+    <div class="fld"><label>Técnico Brantech</label><input value="${esc(c.tecnico)}" onchange="setCli('tecnico',this.value)"></div>
+    <div class="fld full"><label>E-mails do cliente (envio do relatório)</label>
+      <div class="setores">${(c.emails||[]).map((e,k)=>`<span class="setor-chip">${esc(e)}<button onclick="delEmail(${k})" aria-label="Remover">✕</button></span>`).join('')||'<span style="font-size:12px;color:var(--muted)">Nenhum e-mail cadastrado</span>'}</div>
+      <div class="setor-add"><input id="cli-email" type="email" placeholder="email@cliente.com" onkeydown="if(event.key===\u0027Enter\u0027){event.preventDefault();addEmail()}"><button type="button" onclick="addEmail()">Adicionar</button></div></div>
+    <div class="fld full"><label>WhatsApps do cliente (com DDD)</label>
+      <div class="setores">${(c.fones||[]).map((f,k)=>`<span class="setor-chip">${esc(fmtFone(f))}<button onclick="delFone(${k})" aria-label="Remover">✕</button></span>`).join('')||'<span style="font-size:12px;color:var(--muted)">Nenhum número cadastrado</span>'}</div>
+      <div class="setor-add"><input id="cli-fone" inputmode="numeric" placeholder="27999999999" onkeydown="if(event.key===\u0027Enter\u0027){event.preventDefault();addFone()}"><button type="button" onclick="addFone()">Adicionar</button></div></div>
+    </div></details>`;
 }
 function rAno(){
   const c=C(), el=document.getElementById('scr-ano'), cap=c.pacoteH*60, nx=firstOpen(c), p=nota(c);
@@ -1646,8 +1661,32 @@ function rVisita(){
 }
 /* ---------------- RELATÓRIO ---------------- */
 function gauge(p){ const r=48,L=2*Math.PI*r; return `<svg width="112" height="112" viewBox="0 0 112 112" style="flex:0 0 auto"><circle cx="56" cy="56" r="${r}" fill="none" stroke="#EDF1EF" stroke-width="12"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="#15803D" stroke-width="12" stroke-dasharray="${L*p/100} ${L}" transform="rotate(-90 56 56)" stroke-linecap="round"/><text x="56" y="60" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="22" font-weight="700" fill="#0B3B34">${p}%</text><text x="56" y="76" text-anchor="middle" font-size="8.5" fill="#5C6B67" letter-spacing="1">ÍNDICE</text></svg>`; }
+
+/* ===== Gestão: lista de relatórios concluídos com busca ===== */
+let relView='lista', relBusca='';
+function relItens(){ const out=[]; S.order.forEach(cid=>{ const c=S.clients[cid]; for(let i=0;i<12;i++){ const v=c.visitas[i]; if(v&&v.feita){ const ix=((typeof visIdx==='function'&&visIdx(c,i))||{}).idx; out.push({cid,c,mes:i,v,idx:ix,data:v.data||'',tec:v.tecnico||c.tecnico||''}); } } }); return out.sort((a,b)=>(b.data||'').localeCompare(a.data||'')); }
+function relListaHTML(){ const termo=(relBusca||'').trim().toLowerCase();
+  let itens=relItens(); if(termo) itens=itens.filter(x=>x.c.nome.toLowerCase().includes(termo)||(x.tec||'').toLowerCase().includes(termo)||(SEGS[x.c.segmento]||'').toLowerCase().includes(termo));
+  if(!itens.length) return `<div class="empty-state">Nenhum relatório ${termo?'para “'+esc(relBusca)+'”':'concluído ainda'}.</div>`;
+  return itens.map(x=>{ const pc=x.idx||0; return `<div class="cl-item" onclick="abrirRel('${x.cid}',${x.mes})">
+    <div class="cl-ring">${ring(pc,46,5,pc>=70?'var(--ok)':pc>=40?'var(--pc)':'var(--no)')}<b>${x.idx==null?'—':x.idx+'%'}</b></div>
+    <div class="cl-main"><div class="cl-nm">${esc(x.c.nome)}</div>
+    <div class="cl-meta">${mLabel(x.c,x.mes,1)} · ${esc(x.tec||'—')}${x.data?' · '+fdt(x.data).slice(0,10):''}</div></div>
+    <div class="go">abrir ›</div></div>`; }).join('');
+}
+function relFiltrar(v){ relBusca=v; const el=document.getElementById('rel-list'); if(el) el.innerHTML=relListaHTML(); }
+function relListaRender(){ const el=document.getElementById('scr-relatorio');
+  el.innerHTML=`<div class="scr-head"><h1>Relatórios</h1><p>Auditorias concluídas de todos os clientes. Toque para abrir o relatório.</p></div>
+  <div class="card pad" style="margin-bottom:12px"><input class="matfl" style="width:100%;box-sizing:border-box" placeholder="Buscar por empresa, técnico ou segmento…" value="${esc(relBusca||'')}" oninput="relFiltrar(this.value)"></div>
+  <div id="rel-list">${relListaHTML()}</div>`;
+}
+function abrirRel(cid,mes){ S.cur=cid; rMes=mes; relView='doc'; render(); window.scrollTo(0,0); }
+function voltarRel(){ relView='lista'; render(); window.scrollTo(0,0); }
+
 function rRelatorio(){
-  const c=C(), el=document.getElementById('scr-relatorio');
+  const el0=document.getElementById('scr-relatorio');
+  if(me().perfil==='gestao' && relView==='lista'){ return relListaRender(); }
+  const c=C(), el=el0;
   const feitas=Array.from({length:12},(_,i)=>i).filter(i=>c.visitas[i]&&c.visitas[i].feita);
   if(!feitas.length){ el.innerHTML=`<div class="scr-head"><h1>Relatório</h1></div><div class="card empty-state">Nenhuma visita concluída ainda para ${esc(c.nome)}.<br>Conclua uma visita na tela Visita.</div>`; return; }
   const temBase=!!(c.visitas[0]&&c.visitas[0].feita);
@@ -1692,7 +1731,7 @@ function rRelatorio(){
 }
 function repToolbar(c,feitas,cur){
   const temBase=!!(c.visitas[0]&&c.visitas[0].feita);
-  return `<div class="rep-bar"><div class="mchips">${feitas.map(i=>`<button class="chip ${i===cur?'on':''}" onclick="rMes=${i};render()">✓ ${mLabel(c,i)}</button>`).join('')}${temBase?`<button class="chip ${cur==='anual'?'on':''}" style="${cur==='anual'?'':'border-color:var(--brand-2);color:var(--brand-2)'}" onclick="rMes='anual';render()">Relatório do ano</button>`:''}</div>
+  return `${me().perfil==='gestao'?`<button class="btn btn-ghost" style="margin-bottom:10px" onclick="voltarRel()">← Todos os relatórios</button><div style="font-weight:700;color:var(--brand);margin-bottom:8px">${esc(c.nome)}</div>`:''}<div class="rep-bar"><div class="mchips">${feitas.map(i=>`<button class="chip ${i===cur?'on':''}" onclick="rMes=${i};render()">✓ ${mLabel(c,i)}</button>`).join('')}${temBase?`<button class="chip ${cur==='anual'?'on':''}" style="${cur==='anual'?'':'border-color:var(--brand-2);color:var(--brand-2)'}" onclick="rMes='anual';render()">Relatório do ano</button>`:''}</div>
   <button class="btn btn-primary" onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>Imprimir / PDF</button></div>
   <p class="rep-note" style="margin:0 2px 12px">Na versão publicada no endereço da Brantech, o botão gera o PDF igual ao da Auditoria. Dentro da visualização do Claude, a impressão pode ficar bloqueada.</p>`;
 }
@@ -1912,12 +1951,12 @@ function visRec(cid,mes){ const c=S.clients[cid]; if(!c) return null; const v=c.
 async function pushVisit(cid,mes){ const rec=visRec(cid,mes); if(!rec) return; const v=S.clients[cid].visitas[mes]; v._t=Date.now(); const sb=sbClient(); if(!sb){ enqueue(rec); return; } try{ const {error}=await sb.from('portal_visits').upsert(rec,{onConflict:'client_id,mes'}); if(error) enqueue(rec); }catch(e){ enqueue(rec); } }
 let _pvT={};
 function pushVisitSoon(cid,mes){ if(cid==null||mes==null) return; const k=cid+'_'+mes; clearTimeout(_pvT[k]); _pvT[k]=setTimeout(()=>pushVisit(cid,mes),1200); }
-async function pushClient(cid){ const c=S.clients[cid]; if(!c) return; const sb=sbClient(); if(!sb) return; try{ await sb.from('portal_clients').upsert({id:cid,nome:c.nome,segmento:c.segmento,pacote_h:c.pacoteH,inicio:c.inicio,tecnico:c.tecnico||'',acompanhante:c.acompanhante||'',exemplo:!!c.exemplo,updated_by:(me()&&me().nome)||'',updated_at:new Date().toISOString()},{onConflict:'id'}); }catch(e){} }
+async function pushClient(cid){ const c=S.clients[cid]; if(!c) return; const sb=sbClient(); if(!sb) return; try{ await sb.from('portal_clients').upsert({id:cid,nome:c.nome,segmento:c.segmento,pacote_h:c.pacoteH,inicio:c.inicio,tecnico:c.tecnico||'',acompanhante:c.acompanhante||'',exemplo:!!c.exemplo,emails:c.emails||[],fones:c.fones||[],updated_by:(me()&&me().nome)||'',updated_at:new Date().toISOString()},{onConflict:'id'}); }catch(e){} }
 async function syncSeedIfEmpty(){ const sb=sbClient(); if(!sb) return; try{ const {count,error}=await sb.from('portal_clients').select('id',{count:'exact',head:true}); if(error) return; if(!count){ const rows=S.order.map(id=>{ const c=S.clients[id]; return {id,nome:c.nome,segmento:c.segmento,pacote_h:c.pacoteH,inicio:c.inicio,tecnico:c.tecnico||'',acompanhante:c.acompanhante||'',exemplo:false}; }); for(let i=0;i<rows.length;i+=50){ await sb.from('portal_clients').upsert(rows.slice(i,i+50),{onConflict:'id'}); } } }catch(e){} }
 async function syncPull(){ const sb=sbClient(); if(!sb) return false; let mudou=false;
   try{
     const {data:cls}=await sb.from('portal_clients').select('*');
-    if(cls&&cls.length){ cls.forEach(r=>{ let c=S.clients[r.id]; if(!c){ c=S.clients[r.id]={id:r.id,exemplo:false,acompanhante:r.acompanhante||'',visitas:{}}; if(!S.order.includes(r.id)) S.order.push(r.id); } c.nome=r.nome; c.segmento=r.segmento; c.pacoteH=r.pacote_h; c.inicio=r.inicio; c.tecnico=r.tecnico; if(!c.acompanhante) c.acompanhante=r.acompanhante||''; }); mudou=true; }
+    if(cls&&cls.length){ cls.forEach(r=>{ let c=S.clients[r.id]; if(!c){ c=S.clients[r.id]={id:r.id,exemplo:false,acompanhante:r.acompanhante||'',visitas:{}}; if(!S.order.includes(r.id)) S.order.push(r.id); } c.nome=r.nome; c.segmento=r.segmento; c.pacoteH=r.pacote_h; c.inicio=r.inicio; c.tecnico=r.tecnico; if(!c.acompanhante) c.acompanhante=r.acompanhante||''; c.emails=r.emails||c.emails||[]; c.fones=r.fones||c.fones||[]; }); mudou=true; }
     const {data:vis}=await sb.from('portal_visits').select('*');
     if(vis&&vis.length){ vis.forEach(r=>{ const c=S.clients[r.client_id]; if(!c) return; const cur=c.visitas[r.mes]; const rt=new Date(r.updated_at).getTime(); if(cur&&cur._t&&cur._t>rt) return; const ag=cur&&cur.ag; const fotos=cur&&cur.cyc&&cur.cyc.ans; const cyc=r.cyc; if(cyc&&fotos){ Object.keys(cyc.ans||{}).forEach(k=>{ if(fotos[k]&&fotos[k].fotos) cyc.ans[k].fotos=fotos[k].fotos; }); } c.visitas[r.mes]={feita:r.feita,iniciada:r.iniciada,data:r.data||'',tecnico:r.tecnico||'',acompanhante:r.acompanhante||'',inicio:r.inicio||'',checkin:r.checkin||null,checkout:r.checkout||null,cyc:cyc||null,ag,_t:rt}; }); mudou=true; }
     if(mudou){ save(); if(typeof render==='function'&&document.body.classList) render(); }
