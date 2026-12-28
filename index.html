@@ -1186,6 +1186,7 @@ function render(){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('scr-'+screen).classList.add('active');
   ({agenda:rAgenda,equipe:rEquipe,clientes:rClientes,plano:rPlano,ano:rAno,visita:rVisita,relatorio:rRelatorio,materiais:rMateriais,biblioteca:rBiblioteca})[screen]();
+  try{ hydrateFotos(); }catch(e){}
 }
 
 /* ---------------- AGENDA ---------------- */
@@ -1474,14 +1475,14 @@ function setV(i,k,val){ V(i)[k]=val; save(); try{pushVisitSoon(S.cur,i);}catch(e
 function refreshV(i,u){ const d=due(C(),i).find(x=>x.m.uid===u); const el=document.getElementById('vm-'+u); if(el&&d) el.outerHTML=visitCard(i,d,+el.dataset.n); vTop(i); header(); }
 function addFoto(i,u,inp,n){
   const files=[...inp.files]; if(!files.length) return;
-  files.forEach(f=>{ const rd=new FileReader(); rd.onload=e=>{ const img=new Image(); img.onload=()=>{ const k=Math.min(1,900/Math.max(img.width,img.height)); const cv=document.createElement('canvas'); cv.width=img.width*k; cv.height=img.height*k; cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); R(i,u,n).fotos.push(cv.toDataURL('image/jpeg',.7)); save(); refreshV(i,u); }; img.src=e.target.result; }; rd.readAsDataURL(f); });
+  files.forEach(f=>{ const rd=new FileReader(); rd.onload=e=>{ const img=new Image(); img.onload=()=>{ const k=Math.min(1,900/Math.max(img.width,img.height)); const cv=document.createElement('canvas'); cv.width=img.width*k; cv.height=img.height*k; cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); {const _d=cv.toDataURL('image/jpeg',.7); R(i,u,n).fotos.push(_d); save(); refreshV(i,u); try{fotoProcess(C().id,i,'res',u,_d);}catch(e){}} }; img.src=e.target.result; }; rd.readAsDataURL(f); });
 }
 function delFoto(i,u,k){ C().visitas[i].res[u].fotos.splice(k,1); save(); refreshV(i,u); }
 function A(i){ const v=V(i); if(!v.aud){ const cfg=audCfg(C(),i); v.aud={banks:cfg.banks,n:cfg.n,qs:cfg.qs,ans:{}}; } return v.aud; }
 function AQ(i,id){ const a=A(i); if(!a.ans[id]) a.ans[id]={a:null,obs:'',fotos:[]}; return a.ans[id]; }
 function setAq(i,id,val){ const r=AQ(i,id); r.a=r.a===val?null:val; save(); try{pushVisitSoon(S.cur,i);}catch(e){} refreshAq(i,id); }
 function setAqObs(i,id,val){ AQ(i,id).obs=val; save(); try{pushVisitSoon(S.cur,i);}catch(e){} refreshAq(i,id); }
-function addAqFoto(i,id,inp){ [...inp.files].forEach(f=>{ const rd=new FileReader(); rd.onload=e=>{ const img=new Image(); img.onload=()=>{ const k=Math.min(1,900/Math.max(img.width,img.height)); const cv=document.createElement('canvas'); cv.width=img.width*k; cv.height=img.height*k; cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); AQ(i,id).fotos.push(cv.toDataURL('image/jpeg',.7)); save(); refreshAq(i,id); }; img.src=e.target.result; }; rd.readAsDataURL(f); }); }
+function addAqFoto(i,id,inp){ [...inp.files].forEach(f=>{ const rd=new FileReader(); rd.onload=e=>{ const img=new Image(); img.onload=()=>{ const k=Math.min(1,900/Math.max(img.width,img.height)); const cv=document.createElement('canvas'); cv.width=img.width*k; cv.height=img.height*k; cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); {const _d=cv.toDataURL('image/jpeg',.7); AQ(i,id).fotos.push(_d); save(); refreshAq(i,id); try{fotoProcess(C().id,i,'aq',id,_d);}catch(e){}} }; img.src=e.target.result; }; rd.readAsDataURL(f); }); }
 function delAqFoto(i,id,k){ AQ(i,id).fotos.splice(k,1); save(); refreshAq(i,id); }
 function toggleBank(i,k){ const a=A(i); const b=a.banks.includes(k)?a.banks.filter(x=>x!==k):[...a.banks,k]; if(!b.length){ toast('Escolha pelo menos uma NR'); return; } a.banks=BK.filter(x=>b.includes(x)); a.qs=pickQs(a.banks,a.n); save(); rVisita(); document.getElementById('aud-sec').scrollIntoView({block:'start'}); }
 function setAudN(i,n){ const a=A(i); a.n=+n; a.qs=pickQs(a.banks,a.n); save(); rVisita(); document.getElementById('aud-sec').scrollIntoView({block:'start'}); }
@@ -1495,7 +1496,7 @@ function audCard(i,id,n){
     <details class="detail"><summary><span class="caret">▶</span> ${esc(q.nr)} · risco e evidência</summary><div class="body">${q.risco?`<div class="dtl-sec"><span class="dtl-k">Risco</span><div>${esc(q.risco)}</div></div>`:''}${q.evidencia?`<div class="dtl-sec"><span class="dtl-k">Evidência esperada</span><div>${esc(q.evidencia)}</div></div>`:''}<div class="dtl-sec dtl-dica"><span class="dtl-k">Ação se não conforme</span><div>${esc(q.acao)}</div></div></div></details>
     <div class="seg4">${['C','PC','NC','NA'].map(x=>`<button class="${a===x?'sel-'+x:''}" onclick="setAq(${i},'${id}','${x}')">${AST[x]}</button>`).join('')}</div>
     <div class="attach"><label class="attach-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Foto<input type="file" accept="image/*" capture="environment" multiple onchange="addAqFoto(${i},'${id}',this)"></label>
-      ${r.fotos&&r.fotos.length?`<div class="ph-grid">${r.fotos.map((f,j)=>`<div class="ph"><img src="${f}" onclick="lb(this.src)"><button onclick="delAqFoto(${i},'${id}',${j})">✕</button></div>`).join('')}</div>`:''}</div>
+      ${r.fotos&&r.fotos.length?`<div class="ph-grid">${r.fotos.map((f,j)=>`<div class="ph">${fotoImg(f)}<button onclick="delAqFoto(${i},'${id}',${j})">✕</button></div>`).join('')}</div>`:''}</div>
     <details class="obsbox ${needObs?'obs-req obs-missing':''}" ${r.obs||needObs?'open':''}><summary class="obs-sum">Observação${needObs?'<span class="req-ast">obrigatória</span>':''}</summary>
       <textarea class="obs-ta" rows="2" placeholder="O que foi constatado" onchange="setAqObs(${i},'${id}',this.value)">${esc(r.obs||'')}</textarea></details>
   </div>`;
@@ -1522,7 +1523,7 @@ function CQ(i,id){ const y=CY(i); if(!y.ans[id]) y.ans[id]={a:null,obs:'',fotos:
 function setCq(i,id,val){ const r=CQ(i,id); r.a=r.a===val?null:val; save(); try{pushVisitSoon(S.cur,i);}catch(e){} refreshCq(i,id); }
 function setCqObs(i,id,val){ CQ(i,id).obs=val; save(); try{pushVisitSoon(S.cur,i);}catch(e){} refreshCq(i,id); }
 function setCqF(i,id,k,val){ CQ(i,id)[k]=val; save(); }
-function addCqFoto(i,id,inp){ [...inp.files].forEach(f=>{ const rd=new FileReader(); rd.onload=e=>{ const img=new Image(); img.onload=()=>{ const k=Math.min(1,900/Math.max(img.width,img.height)); const cv=document.createElement('canvas'); cv.width=img.width*k; cv.height=img.height*k; cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); CQ(i,id).fotos.push(cv.toDataURL('image/jpeg',.7)); save(); refreshCq(i,id); }; img.src=e.target.result; }; rd.readAsDataURL(f); }); }
+function addCqFoto(i,id,inp){ [...inp.files].forEach(f=>{ const rd=new FileReader(); rd.onload=e=>{ const img=new Image(); img.onload=()=>{ const k=Math.min(1,900/Math.max(img.width,img.height)); const cv=document.createElement('canvas'); cv.width=img.width*k; cv.height=img.height*k; cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); {const _d=cv.toDataURL('image/jpeg',.7); CQ(i,id).fotos.push(_d); save(); refreshCq(i,id); try{fotoProcess(C().id,i,'cq',id,_d);}catch(e){}} }; img.src=e.target.result; }; rd.readAsDataURL(f); }); }
 function delCqFoto(i,id,k){ CQ(i,id).fotos.splice(k,1); save(); refreshCq(i,id); }
 function setModo(i,m){ const c=C(), v=V(i), ans=(v.cyc&&v.cyc.ans)||{}; v.cyc={modo:m,ans}; const y=CY(i); Object.keys(ans).forEach(id=>{ if(ans[id].a&&!y.qs.includes(id)){ y.qs.push(id); y.extra.push(id); } }); save(); try{pushVisitSoon(S.cur,i);}catch(e){} rVisita(); }
 function cid_(id){ return 'cq-'+id.replace(/[.:]/g,'_'); }
@@ -1540,7 +1541,7 @@ function cycCard(i,id,n){
     ${qDetail(q)}
     <div class="seg4">${['C','PC','NC','NA'].map(x=>`<button class="${ans===x?'sel-'+x:''}" onclick="setCq(${i},'${id}','${x}')">${AST[x]}</button>`).join('')}</div>
     <div class="attach"><label class="attach-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Evidência: ${esc(q.ev)}<input type="file" accept="image/*" capture="environment" multiple onchange="addCqFoto(${i},'${id}',this)"></label>
-      ${r.fotos&&r.fotos.length?`<div class="ph-grid">${r.fotos.map((f,j)=>`<div class="ph"><img src="${f}" onclick="lb(this.src)"><button onclick="delCqFoto(${i},'${id}',${j})">✕</button></div>`).join('')}</div>`:''}</div>
+      ${r.fotos&&r.fotos.length?`<div class="ph-grid">${r.fotos.map((f,j)=>`<div class="ph">${fotoImg(f)}<button onclick="delCqFoto(${i},'${id}',${j})">✕</button></div>`).join('')}</div>`:''}</div>
     <details class="obsbox ${needObs?'obs-req obs-missing':''}" ${r.obs||needObs?'open':''}><summary class="obs-sum">Observação${needObs?'<span class="req-ast">obrigatória</span>':''}</summary>
       <textarea class="obs-ta" rows="2" placeholder="O que foi constatado, onde, e o que foi combinado com o responsável" onchange="setCqObs(${i},'${id}',this.value)">${esc(r.obs||'')}</textarea>
       ${ans==='NC'||ans==='PC'?`<div class="pl-fields" style="margin-top:8px"><div class="fld"><label>Responsável no cliente</label><input value="${esc(r.resp||'')}" placeholder="Nome" onchange="setCqF(${i},'${id}','resp',this.value.trim())"></div><div class="fld"><label>Prazo combinado</label><input type="date" value="${r.prazo||''}" onchange="setCqF(${i},'${id}','prazo',this.value)"></div></div>`:''}</details>
@@ -1584,7 +1585,7 @@ function visitCard(i,d,n){
     <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="mstat ${stl[0]}">${stl[1]}</span><span style="font-size:11px;color:var(--faint)">Evidência: ${esc(cat.evid)}</span></div>
     ${hasNC?`<div class="novo-prazo">Novo prazo: <select onchange="setNovo(${i},'${m.uid}',this.value,${cat.check.length})"><option value="">—</option>${Array.from({length:12-i-1},(_,j)=>i+j+1).map(j=>`<option value="${j}" ${r.novoMes===j?'selected':''}>${mLabel(c,j)}</option>`).join('')}</select></div>`:''}
     <div class="attach"><label class="attach-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Foto da evidência<input type="file" accept="image/*" capture="environment" multiple onchange="addFoto(${i},'${m.uid}',this,${cat.check.length})"></label>
-      ${r&&r.fotos&&r.fotos.length?`<div class="ph-grid">${r.fotos.map((f,k)=>`<div class="ph"><img src="${f}" onclick="lb(this.src)"><button onclick="delFoto(${i},'${m.uid}',${k})">✕</button></div>`).join('')}</div>`:''}</div>
+      ${r&&r.fotos&&r.fotos.length?`<div class="ph-grid">${r.fotos.map((f,k)=>`<div class="ph">${fotoImg(f)}<button onclick="delFoto(${i},'${m.uid}',${k})">✕</button></div>`).join('')}</div>`:''}</div>
     <details class="obsbox ${needObs?'obs-req obs-missing':''}" ${r&&r.obs||needObs?'open':''}><summary class="obs-sum">Observação${needObs?'<span class="req-ast">obrigatória</span>':''}</summary>
       <textarea class="obs-ta" rows="2" placeholder="O que foi visto, o que falta e o combinado com o responsável" onchange="setObs(${i},'${m.uid}',this.value,${cat.check.length});refreshV(${i},'${m.uid}')">${esc(r&&r.obs||'')}</textarea></details>
   </div>`;
@@ -1704,7 +1705,7 @@ function cycReport(c,i,num){
     <div class="row"><span class="lab">Penalidade:</span> ${esc(q.pen)}</div>
     <div class="row"><span class="lab">Ação recomendada:</span> ${esc(q.acao)}</div>
     ${r.resp||r.prazo?`<div class="row"><span class="lab">Responsável e prazo:</span> ${esc(r.resp||'—')} · ${r.prazo?fdt(r.prazo):'sem prazo'}</div>`:''}${DQ[id]?`<div class="row"><span class="lab">Ponto da referência:</span> ${refRes(c,id).map(([aid,x])=>esc(QB(aid).a.nome)+(x?' ('+AST[x]+')':'')).join('; ')}</div>`:''}<div class="row"><span class="lab">Evidência para fechar:</span> ${esc(q.ev)}</div></dl>
-    ${r.fotos&&r.fotos.length?`<div class="nc-ev"><div class="ev-h">Evidências</div><div class="ev-imgs">${r.fotos.map(f=>`<img class="ev-img" src="${f}" onclick="lb(this.src)">`).join('')}</div></div>`:''}</div>`; }).join('')}`:'<p>Nenhuma não conformidade nas perguntas aplicadas.</p>'}`;
+    ${r.fotos&&r.fotos.length?`<div class="nc-ev"><div class="ev-h">Evidências</div><div class="ev-imgs">${r.fotos.map(f=>`${fotoImg(f,'ev-img')}`).join('')}</div></div>`:''}</div>`; }).join('')}`:'<p>Nenhuma não conformidade nas perguntas aplicadas.</p>'}`;
 }
 function anualDoc(c){
   const base=c.visitas[0].cyc, rep=c.visitas[10]&&c.visitas[10].feita&&c.visitas[10].cyc, ids=rep?comuns(c):base.qs;
@@ -1755,7 +1756,7 @@ function audReport(c,i){
   <table class="t"><thead><tr><th>Norma</th><th class="c">Perg.</th><th class="c">C</th><th class="c">PC</th><th class="c">NC</th><th class="c">Índice</th></tr></thead><tbody>${rows}<tr class="tot"><td>Total</td><td class="c">${s.total}</td><td class="c">${s.C}</td><td class="c">${s.PC}</td><td class="c">${s.NC}</td><td class="c">${s.idx==null?'—':s.idx+'%'}</td></tr></tbody></table>
   ${ncs.length?`<div class="nc-block-title">Pontos a corrigir e ação recomendada</div>${ncs.map((id,j)=>{ const {k,q}=qById(id), r=cfg.ans[id]; const pb={Alta:'alta','Média':'media',Baixa:'baixa'}[q.prioridade]||'media'; return `<div class="nc st-${r.a==='NC'?'nc':'pc'}"><div class="nc-h"><span class="nc-id">${j+1}. ${esc(q.item)}</span><span style="display:flex;gap:5px"><span class="pbadge ${r.a==='NC'?'b-nc':'b-pc'}">${AST[r.a]}</span><span class="pbadge ${pb}">${esc(q.prioridade)}</span></span></div>
     <dl><div class="row"><span class="lab">Requisito (${esc(q.nr)}):</span> ${esc(q.verify)}</div>${r.obs?`<div class="row row-obs"><span class="lab">Constatação:</span> ${esc(r.obs)}</div>`:''}${q.risco?`<div class="row"><span class="lab">Risco:</span> ${esc(q.risco)}</div>`:''}<div class="row"><span class="lab">Ação recomendada:</span> ${esc(q.acao)}</div>${q.evidencia?`<div class="row"><span class="lab">Evidência para fechar:</span> ${esc(q.evidencia)}</div>`:''}</dl>
-    ${r.fotos&&r.fotos.length?`<div class="nc-ev"><div class="ev-h">Evidências</div><div class="ev-imgs">${r.fotos.map(f=>`<img class="ev-img" src="${f}" onclick="lb(this.src)">`).join('')}</div></div>`:''}</div>`; }).join('')}`:'<p>Nenhuma não conformidade nas perguntas aplicadas.</p>'}`;
+    ${r.fotos&&r.fotos.length?`<div class="nc-ev"><div class="ev-h">Evidências</div><div class="ev-imgs">${r.fotos.map(f=>`${fotoImg(f,'ev-img')}`).join('')}</div></div>`:''}</div>`; }).join('')}`:'<p>Nenhuma não conformidade nas perguntas aplicadas.</p>'}`;
 }
 
 /* ---------------- BIBLIOTECA ---------------- */
@@ -1859,8 +1860,37 @@ async function bootAuth(){
 }
 
 
+
+/* ===== Fotos no Supabase Storage (opção 1): comprime, envia, guarda caminho, exibe por URL assinada, fila offline ===== */
+const FOTO_BUCKET='portal-evidencias';
+const PH1="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect width='60' height='60' fill='%23e8eef2'/%3E%3C/svg%3E";
+const _fsU={}; // cache de URLs assinadas
+function isRef(f){ return typeof f==='string' && f.indexOf('sb:')===0; }
+function refPath(f){ return f.slice(3); }
+function fotoImg(f,cls){ const c=cls?` class="${cls}"`:''; return isRef(f) ? `<img${c} data-fp="${esc(refPath(f))}" src="${PH1}" onclick="lbRef(this)">` : `<img${c} src="${f}" onclick="lb(this.src)">`; }
+function dataURLtoBlob(d){ const p=d.split(','); const mime=((p[0]||'').match(/:(.*?);/)||[])[1]||'image/jpeg'; const bin=atob(p[1]||''); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i); return new Blob([u],{type:mime}); }
+async function fotoUpload(path,dataUrl){ const sb=sbClient(); if(!sb||!sb.storage) return false; try{ const {error}=await sb.storage.from(FOTO_BUCKET).upload(path,dataURLtoBlob(dataUrl),{contentType:'image/jpeg',upsert:true}); return !error; }catch(e){ return false; } }
+async function fotoSignedUrl(path){ const c=_fsU[path]; if(c&&c.exp>Date.now()) return c.url; const sb=sbClient(); if(!sb||!sb.storage) return null; try{ const {data}=await sb.storage.from(FOTO_BUCKET).createSignedUrl(path,3600); if(data&&data.signedUrl){ _fsU[path]={url:data.signedUrl,exp:Date.now()+3300000}; return data.signedUrl; } }catch(e){} return null; }
+async function hydrateFotos(){ const imgs=document.querySelectorAll('img[data-fp]'); for(const im of imgs){ const p=im.getAttribute('data-fp'); if(!p||im.dataset.hy) continue; im.dataset.hy='1'; const u=await fotoSignedUrl(p); if(u) im.src=u; } }
+async function lbRef(im){ const u=await fotoSignedUrl(im.getAttribute('data-fp')); if(u&&typeof lb==='function') lb(u); }
+function fotoQ(){ S.fotoQ=S.fotoQ||[]; return S.fotoQ; }
+function enqueueFoto(job){ fotoQ().push(job); save(); }
+function fotoArr(cid,mes,kind,id){ const c=S.clients[cid]; const v=c&&c.visitas[mes]; if(!v) return null;
+  if(kind==='cq') return v.cyc&&v.cyc.ans&&v.cyc.ans[id]&&v.cyc.ans[id].fotos;
+  if(kind==='aq') return v.aud&&v.aud.ans&&v.aud.ans[id]&&v.aud.ans[id].fotos;
+  if(kind==='res') return v.res&&v.res[id]&&v.res[id].fotos; return null; }
+function fotoProcess(cid,mes,kind,id,dataUrl){
+  const path=cid+'/'+mes+'/'+kind+'_'+String(id).replace(/[^a-z0-9]/gi,'_')+'/'+Date.now()+'_'+Math.random().toString(36).slice(2,7)+'.jpg';
+  const job={cid,mes,kind,id,path,data:dataUrl};
+  fotoUpload(path,dataUrl).then(ok=>{ const arr=fotoArr(cid,mes,kind,id); if(ok&&arr){ const ix=arr.indexOf(dataUrl); if(ix>=0){ arr[ix]='sb:'+path; save(); try{ pushVisitSoon(cid,mes); }catch(e){} if(typeof render==='function') render(); } } else if(!ok){ enqueueFoto(job); } });
+}
+async function flushFotos(){ const sb=sbClient(); if(!sb) return; const q=fotoQ(); if(!q.length) return; const pend=q.slice(); S.fotoQ=[]; save();
+  for(const j of pend){ const arr=fotoArr(j.cid,j.mes,j.kind,j.id); if(!arr){ continue; } const ix=arr.indexOf(j.data); if(ix<0) continue; const ok=await fotoUpload(j.path,j.data); if(ok){ arr[ix]='sb:'+j.path; save(); try{ pushVisitSoon(j.cid,j.mes); }catch(e){} } else enqueueFoto(j); }
+  if(typeof render==='function') render();
+}
+
 /* ===== Sincronização com Supabase (clientes + auditorias compartilhados, fila offline) ===== */
-function cleanCyc(cyc){ if(!cyc) return null; const out={modo:cyc.modo,tema:cyc.tema||null,qs:cyc.qs||[],extra:cyc.extra||[],ans:{}}; Object.entries(cyc.ans||{}).forEach(([k,v])=>{ out.ans[k]={a:v.a||null,obs:v.obs||'',resp:v.resp||'',novoMes:v.novoMes}; }); return out; }
+function cleanCyc(cyc){ if(!cyc) return null; const out={modo:cyc.modo,tema:cyc.tema||null,qs:cyc.qs||[],extra:cyc.extra||[],ans:{}}; Object.entries(cyc.ans||{}).forEach(([k,v])=>{ out.ans[k]={a:v.a||null,obs:v.obs||'',resp:v.resp||'',novoMes:v.novoMes,fotos:(v.fotos||[]).filter(isRef)}; }); return out; }
 function syncQ(){ S.syncQ=S.syncQ||[]; return S.syncQ; }
 function enqueue(rec){ const q=syncQ(); const i=q.findIndex(x=>x.client_id===rec.client_id&&x.mes===rec.mes); if(i>=0) q[i]=rec; else q.push(rec); save(); }
 function visRec(cid,mes){ const c=S.clients[cid]; if(!c) return null; const v=c.visitas[mes]; if(!v) return null;
@@ -1882,9 +1912,9 @@ async function syncPull(){ const sb=sbClient(); if(!sb) return false; let mudou=
 }
 async function syncFlush(){ const sb=sbClient(); if(!sb) return; const q=syncQ(); if(!q.length) return; const pend=q.slice(); S.syncQ=[]; save(); for(const rec of pend){ try{ const {error}=await sb.from('portal_visits').upsert(rec,{onConflict:'client_id,mes'}); if(error) enqueue(rec); }catch(e){ enqueue(rec); } } }
 let _syncTimer=null;
-async function syncBoot(){ if(!sbClient()) return; try{ if(me()&&me().perfil==='gestao') await syncSeedIfEmpty(); }catch(e){} await syncFlush(); await syncPull();
-  if(_syncTimer) clearInterval(_syncTimer); _syncTimer=setInterval(()=>{ syncFlush(); syncPull(); },45000);
-  window.addEventListener('online',()=>{ syncFlush(); syncPull(); });
+async function syncBoot(){ if(!sbClient()) return; try{ if(me()&&me().perfil==='gestao') await syncSeedIfEmpty(); }catch(e){} await syncFlush(); try{ await flushFotos(); }catch(e){} await syncPull();
+  if(_syncTimer) clearInterval(_syncTimer); _syncTimer=setInterval(()=>{ syncFlush(); flushFotos(); syncPull(); },45000);
+  window.addEventListener('online',()=>{ syncFlush(); flushFotos(); syncPull(); });
 }
 
 load(); bootAuth();
