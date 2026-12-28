@@ -1202,9 +1202,9 @@ function iniciar(cid,i){
     save();
     geoCap(g=>{ if(g&&v.checkin){ v.checkin.lat=g.lat; v.checkin.lng=g.lng; v.checkin.acc=g.acc; save(); if(screen==='visita'&&vMes===i) rVisita(); toast('Check-in com localização confirmada'); } });
   }
-  save(); vMes=i; go('visita'); toast('Visita iniciada às '+v.inicio);
+  save(); try{ pushVisit(cid,i); }catch(e){} vMes=i; go('visita'); toast('Visita iniciada às '+v.inicio);
 }
-function checkinNow(i){ const c=C(), v=V(i); if(v.checkin) return; if(!v.inicio) v.inicio=agora(); if(!v.data) v.data=hoje(); if(!v.tecnico) v.tecnico=me().nome; v.checkin={hora:v.inicio,data:v.data,por:me().nome,lat:null,lng:null}; save(); toast('Confirmando localização…'); geoCap(g=>{ if(g&&v.checkin){ v.checkin.lat=g.lat; v.checkin.lng=g.lng; v.checkin.acc=g.acc; } save(); if(screen==='visita'&&vMes===i) rVisita(); toast(g?'Check-in com localização confirmada':'Check-in registrado (sem localização)'); }); if(screen==='visita'&&vMes===i) rVisita(); }
+function checkinNow(i){ const c=C(), v=V(i); if(v.checkin) return; if(!v.inicio) v.inicio=agora(); if(!v.data) v.data=hoje(); if(!v.tecnico) v.tecnico=me().nome; v.checkin={hora:v.inicio,data:v.data,por:me().nome,lat:null,lng:null}; save(); try{ pushVisit(c.id,i); }catch(e){} toast('Confirmando localização…'); geoCap(g=>{ if(g&&v.checkin){ v.checkin.lat=g.lat; v.checkin.lng=g.lng; v.checkin.acc=g.acc; } save(); try{ pushVisit(c.id,i); }catch(e){} if(screen==='visita'&&vMes===i) rVisita(); toast(g?'Check-in com localização confirmada':'Check-in registrado (sem localização)'); }); if(screen==='visita'&&vMes===i) rVisita(); }
 function agCard(x,hj){
   const {c,i,v,cid}=x, nq=cycTipo(i)==='anual'?0:cycCfg(c,i).qs.length, mins=nq*(cycTipo(i)==='tema'?QMIN_T:QMIN), ix=v.feita?visIdx(c,i):null;
   const isH=v.ag.data===hj&&!v.feita;
@@ -1344,7 +1344,7 @@ function novoCliente(){
   S.clients[id]=c; S.order.push(id); S.cur=id; save(); go('ano'); toast('Ano de visitas montado pela base do segmento');
 }
 /* ---------------- PLANO ---------------- */
-function setC(k,v){ const c=C(); c[k]=k==='pacoteH'?+v:v; save(); header(); }
+function setC(k,v){ const c=C(); c[k]=k==='pacoteH'?+v:v; save(); try{pushClient(S.cur);}catch(e){} header(); }
 function addSetor(){ const i=document.getElementById('setor-in'); const v=i.value.trim(); if(!v) return; const c=C(); if(!c.setores.includes(v)) c.setores.push(v); save(); rPlano(); }
 function delSetor(k){ const c=C(); c.setores.splice(k,1); save(); rPlano(); }
 function setM(u,k,v){ const m=C().medidas.find(x=>x.uid===u); if(k==='mes') v=v===''?null:+v; if(k==='acomp') v=+v; if(k==='aplica') v=!!v; m[k]=v; save(); header();
@@ -1418,7 +1418,7 @@ function rPlano(){
 }
 
 /* ---------------- ANO ---------------- */
-function setCli(k,v){ const c=C(); c[k]=k==='pacoteH'?+v:v; save(); header(); rAno(); }
+function setCli(k,v){ const c=C(); c[k]=k==='pacoteH'?+v:v; save(); try{pushClient(S.cur);}catch(e){} header(); rAno(); }
 function clienteCfg(c){
   if(!can('plano')) return '';
   return `<details class="card pad" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;font-size:13px;color:var(--brand)">Dados do cliente</summary><div class="cfg-grid" style="margin-top:10px">
@@ -1432,7 +1432,7 @@ function rAno(){
   const c=C(), el=document.getElementById('scr-ano'), cap=c.pacoteH*60, nx=firstOpen(c), p=nota(c);
   const cards=Array.from({length:12},(_,i)=>{
     const t=cycTipo(i), cf=cycCfg(c,i), nq=t==='anual'?0:cf.qs.length, mn=nq*(t==='tema'?QMIN_T:QMIN), v=c.visitas[i], done=v&&v.feita, ix=done?visIdx(c,i):null;
-    const stt=done?['done','Feita']:(i===nx?['next','Próxima']:['plan','Planejada']);
+    const started=v&&v.iniciada&&!done; const stt=done?['done','Feita']:(started?['next','Em andamento'+(v.tecnico?' · '+v.tecnico:'')]:(i===nx?['next','Próxima']:['plan','Planejada']));
     return `<div class="mcard ${done?'done':''} ${i===nx&&!done?'next':''}" onclick="vMes=${i};go('visita')">
       <div class="mh"><span class="mn">${mLabel(c,i)}</span><span class="ms ${stt[0]}">${stt[1]}</span></div>
       <div class="mc">${t==='tema'?'<b>'+esc(temaNome(cf.tema))+'</b> · '+esc((mesTema(c,i)||{}).foco||''):'<b>'+CYCN[t]+'</b>'}</div>
@@ -1467,10 +1467,10 @@ function V(i){ const c=C(); if(!c.visitas[i]) c.visitas[i]={feita:false,data:'',
 /* confirmação de localização (check-in/check-out) */
 function geoCap(cb){ if(!navigator.geolocation){ cb(null); return; } navigator.geolocation.getCurrentPosition(p=>cb({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)}), e=>cb(null), {enableHighAccuracy:true,timeout:9000,maximumAge:60000}); }
 function R(i,u,n){ const v=V(i); if(!v.res[u]) v.res[u]={it:Array(n).fill(null),obs:'',fotos:[]}; return v.res[u]; }
-function setIt(i,u,k,val,n){ const r=R(i,u,n); r.it[k]=r.it[k]===val?null:val; if(!r.it.includes('NC')) delete r.novoMes; save(); refreshV(i,u); }
-function setObs(i,u,val,n){ R(i,u,n).obs=val; save(); }
-function setNovo(i,u,val,n){ R(i,u,n).novoMes=val===''?undefined:+val; save(); }
-function setV(i,k,val){ V(i)[k]=val; save(); }
+function setIt(i,u,k,val,n){ const r=R(i,u,n); r.it[k]=r.it[k]===val?null:val; if(!r.it.includes('NC')) delete r.novoMes; save(); try{pushVisitSoon(S.cur,i);}catch(e){} refreshV(i,u); }
+function setObs(i,u,val,n){ R(i,u,n).obs=val; save(); try{pushVisitSoon(S.cur,i);}catch(e){} }
+function setNovo(i,u,val,n){ R(i,u,n).novoMes=val===''?undefined:+val; save(); try{pushVisitSoon(S.cur,i);}catch(e){} }
+function setV(i,k,val){ V(i)[k]=val; save(); try{pushVisitSoon(S.cur,i);}catch(e){} }
 function refreshV(i,u){ const d=due(C(),i).find(x=>x.m.uid===u); const el=document.getElementById('vm-'+u); if(el&&d) el.outerHTML=visitCard(i,d,+el.dataset.n); vTop(i); header(); }
 function addFoto(i,u,inp,n){
   const files=[...inp.files]; if(!files.length) return;
@@ -1479,8 +1479,8 @@ function addFoto(i,u,inp,n){
 function delFoto(i,u,k){ C().visitas[i].res[u].fotos.splice(k,1); save(); refreshV(i,u); }
 function A(i){ const v=V(i); if(!v.aud){ const cfg=audCfg(C(),i); v.aud={banks:cfg.banks,n:cfg.n,qs:cfg.qs,ans:{}}; } return v.aud; }
 function AQ(i,id){ const a=A(i); if(!a.ans[id]) a.ans[id]={a:null,obs:'',fotos:[]}; return a.ans[id]; }
-function setAq(i,id,val){ const r=AQ(i,id); r.a=r.a===val?null:val; save(); refreshAq(i,id); }
-function setAqObs(i,id,val){ AQ(i,id).obs=val; save(); refreshAq(i,id); }
+function setAq(i,id,val){ const r=AQ(i,id); r.a=r.a===val?null:val; save(); try{pushVisitSoon(S.cur,i);}catch(e){} refreshAq(i,id); }
+function setAqObs(i,id,val){ AQ(i,id).obs=val; save(); try{pushVisitSoon(S.cur,i);}catch(e){} refreshAq(i,id); }
 function addAqFoto(i,id,inp){ [...inp.files].forEach(f=>{ const rd=new FileReader(); rd.onload=e=>{ const img=new Image(); img.onload=()=>{ const k=Math.min(1,900/Math.max(img.width,img.height)); const cv=document.createElement('canvas'); cv.width=img.width*k; cv.height=img.height*k; cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); AQ(i,id).fotos.push(cv.toDataURL('image/jpeg',.7)); save(); refreshAq(i,id); }; img.src=e.target.result; }; rd.readAsDataURL(f); }); }
 function delAqFoto(i,id,k){ AQ(i,id).fotos.splice(k,1); save(); refreshAq(i,id); }
 function toggleBank(i,k){ const a=A(i); const b=a.banks.includes(k)?a.banks.filter(x=>x!==k):[...a.banks,k]; if(!b.length){ toast('Escolha pelo menos uma NR'); return; } a.banks=BK.filter(x=>b.includes(x)); a.qs=pickQs(a.banks,a.n); save(); rVisita(); document.getElementById('aud-sec').scrollIntoView({block:'start'}); }
@@ -1519,12 +1519,12 @@ function audSection(i){
 }
 function CY(i){ const v=V(i); if(!v.cyc||!v.cyc.qs){ const cfg=cycCfg(C(),i); v.cyc={modo:cfg.modo,tema:cfg.tema,qs:cfg.qs,extra:[],ans:(v.cyc&&v.cyc.ans)||{}}; } return v.cyc; }
 function CQ(i,id){ const y=CY(i); if(!y.ans[id]) y.ans[id]={a:null,obs:'',fotos:[]}; return y.ans[id]; }
-function setCq(i,id,val){ const r=CQ(i,id); r.a=r.a===val?null:val; save(); refreshCq(i,id); }
-function setCqObs(i,id,val){ CQ(i,id).obs=val; save(); refreshCq(i,id); }
+function setCq(i,id,val){ const r=CQ(i,id); r.a=r.a===val?null:val; save(); try{pushVisitSoon(S.cur,i);}catch(e){} refreshCq(i,id); }
+function setCqObs(i,id,val){ CQ(i,id).obs=val; save(); try{pushVisitSoon(S.cur,i);}catch(e){} refreshCq(i,id); }
 function setCqF(i,id,k,val){ CQ(i,id)[k]=val; save(); }
 function addCqFoto(i,id,inp){ [...inp.files].forEach(f=>{ const rd=new FileReader(); rd.onload=e=>{ const img=new Image(); img.onload=()=>{ const k=Math.min(1,900/Math.max(img.width,img.height)); const cv=document.createElement('canvas'); cv.width=img.width*k; cv.height=img.height*k; cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); CQ(i,id).fotos.push(cv.toDataURL('image/jpeg',.7)); save(); refreshCq(i,id); }; img.src=e.target.result; }; rd.readAsDataURL(f); }); }
 function delCqFoto(i,id,k){ CQ(i,id).fotos.splice(k,1); save(); refreshCq(i,id); }
-function setModo(i,m){ const c=C(), v=V(i), ans=(v.cyc&&v.cyc.ans)||{}; v.cyc={modo:m,ans}; const y=CY(i); Object.keys(ans).forEach(id=>{ if(ans[id].a&&!y.qs.includes(id)){ y.qs.push(id); y.extra.push(id); } }); save(); rVisita(); }
+function setModo(i,m){ const c=C(), v=V(i), ans=(v.cyc&&v.cyc.ans)||{}; v.cyc={modo:m,ans}; const y=CY(i); Object.keys(ans).forEach(id=>{ if(ans[id].a&&!y.qs.includes(id)){ y.qs.push(id); y.extra.push(id); } }); save(); try{pushVisitSoon(S.cur,i);}catch(e){} rVisita(); }
 function cid_(id){ return 'cq-'+id.replace(/[.:]/g,'_'); }
 function refreshCq(i,id){ const el=document.getElementById(cid_(id)); if(el) el.outerHTML=cycCard(i,id,+el.dataset.n); cycTop(i); maisBox(i); }
 const ACH={C:['✓','var(--ok)'],PC:['◐','var(--pc)'],NC:['✕','var(--no)'],NA:['–','var(--na)']};
@@ -1603,8 +1603,8 @@ function concluir(i){
   CY(i); concluir.arm=null;
   if(!v.data) v.data=hoje();
   if(!v.tecnico) v.tecnico=me().nome; // garante o técnico que realmente fez
-  if(!v.checkout){ v.checkout={hora:agora(),data:hoje(),por:me().nome,lat:null,lng:null}; geoCap(g=>{ if(g&&v.checkout){ v.checkout.lat=g.lat; v.checkout.lng=g.lng; v.checkout.acc=g.acc; save(); } }); }
-  v.feita=true; if(i===0) Object.entries(c.visitas).forEach(([k,x])=>{ if(+k&&x&&!x.feita&&x.cyc&&!Object.values(x.cyc.ans||{}).some(r=>r.a)) delete x.cyc; }); save(); rMes=i; toast('Visita concluída'); go('relatorio');
+  if(!v.checkout){ v.checkout={hora:agora(),data:hoje(),por:me().nome,lat:null,lng:null}; geoCap(g=>{ if(g&&v.checkout){ v.checkout.lat=g.lat; v.checkout.lng=g.lng; v.checkout.acc=g.acc; save(); try{ pushVisit(c.id,i); }catch(e){} } }); }
+  v.feita=true; if(i===0) Object.entries(c.visitas).forEach(([k,x])=>{ if(+k&&x&&!x.feita&&x.cyc&&!Object.values(x.cyc.ans||{}).some(r=>r.a)) delete x.cyc; }); save(); try{ pushVisit(c.id,i); }catch(e){} rMes=i; toast('Visita concluída'); go('relatorio');
 }
 function mchips(cur,fn,only){
   const c=C();
@@ -1827,7 +1827,7 @@ function enterAs(member){
   return false;
 }
 function showGate(which){ document.getElementById('gate').style.display=which==='login'?'flex':'none'; document.getElementById('pickscr').style.display=which==='pick'?'flex':'none'; }
-function enterApp(){ document.getElementById('gate').style.display='none'; document.getElementById('pickscr').style.display='none'; screen='agenda'; render(); }
+function enterApp(){ document.getElementById('gate').style.display='none'; document.getElementById('pickscr').style.display='none'; screen='agenda'; render(); try{ syncBoot(); }catch(e){} }
 function gErr(m){ const e=document.getElementById('g-err'); if(e){ e.textContent=m||''; e.style.display=m?'block':'none'; } }
 function gTogglePw(){ const i=document.getElementById('g-pw'); i.type=i.type==='password'?'text':'password'; }
 async function doLogin(){
@@ -1856,6 +1856,35 @@ async function bootAuth(){
     if(session){ const r=await sbMember(); const dest=enterAs(r&&r.member); if(dest==='app'){ enterApp(); return; } if(dest==='pick'){ renderPick(); showGate('pick'); return; } }
   }catch(e){}
   showGate('login');
+}
+
+
+/* ===== Sincronização com Supabase (clientes + auditorias compartilhados, fila offline) ===== */
+function cleanCyc(cyc){ if(!cyc) return null; const out={modo:cyc.modo,tema:cyc.tema||null,qs:cyc.qs||[],extra:cyc.extra||[],ans:{}}; Object.entries(cyc.ans||{}).forEach(([k,v])=>{ out.ans[k]={a:v.a||null,obs:v.obs||'',resp:v.resp||'',novoMes:v.novoMes}; }); return out; }
+function syncQ(){ S.syncQ=S.syncQ||[]; return S.syncQ; }
+function enqueue(rec){ const q=syncQ(); const i=q.findIndex(x=>x.client_id===rec.client_id&&x.mes===rec.mes); if(i>=0) q[i]=rec; else q.push(rec); save(); }
+function visRec(cid,mes){ const c=S.clients[cid]; if(!c) return null; const v=c.visitas[mes]; if(!v) return null;
+  return {client_id:cid,mes:+mes,feita:!!v.feita,iniciada:!!(v.inicio||v.checkin||v.feita||(v.cyc&&v.cyc.ans&&Object.values(v.cyc.ans).some(r=>r&&r.a))),data:v.data||'',tecnico:v.tecnico||'',acompanhante:v.acompanhante||'',inicio:v.inicio||'',checkin:v.checkin||null,checkout:v.checkout||null,cyc:cleanCyc(v.cyc),idx:((typeof visIdx==='function'&&visIdx(c,mes))||{}).idx??null,updated_by:(me()&&me().nome)||'',updated_at:new Date().toISOString()}; }
+async function pushVisit(cid,mes){ const rec=visRec(cid,mes); if(!rec) return; const v=S.clients[cid].visitas[mes]; v._t=Date.now(); const sb=sbClient(); if(!sb){ enqueue(rec); return; } try{ const {error}=await sb.from('portal_visits').upsert(rec,{onConflict:'client_id,mes'}); if(error) enqueue(rec); }catch(e){ enqueue(rec); } }
+let _pvT={};
+function pushVisitSoon(cid,mes){ if(cid==null||mes==null) return; const k=cid+'_'+mes; clearTimeout(_pvT[k]); _pvT[k]=setTimeout(()=>pushVisit(cid,mes),1200); }
+async function pushClient(cid){ const c=S.clients[cid]; if(!c) return; const sb=sbClient(); if(!sb) return; try{ await sb.from('portal_clients').upsert({id:cid,nome:c.nome,segmento:c.segmento,pacote_h:c.pacoteH,inicio:c.inicio,tecnico:c.tecnico||'',acompanhante:c.acompanhante||'',exemplo:!!c.exemplo,updated_by:(me()&&me().nome)||'',updated_at:new Date().toISOString()},{onConflict:'id'}); }catch(e){} }
+async function syncSeedIfEmpty(){ const sb=sbClient(); if(!sb) return; try{ const {count,error}=await sb.from('portal_clients').select('id',{count:'exact',head:true}); if(error) return; if(!count){ const rows=S.order.map(id=>{ const c=S.clients[id]; return {id,nome:c.nome,segmento:c.segmento,pacote_h:c.pacoteH,inicio:c.inicio,tecnico:c.tecnico||'',acompanhante:c.acompanhante||'',exemplo:false}; }); for(let i=0;i<rows.length;i+=50){ await sb.from('portal_clients').upsert(rows.slice(i,i+50),{onConflict:'id'}); } } }catch(e){} }
+async function syncPull(){ const sb=sbClient(); if(!sb) return false; let mudou=false;
+  try{
+    const {data:cls}=await sb.from('portal_clients').select('*');
+    if(cls&&cls.length){ cls.forEach(r=>{ let c=S.clients[r.id]; if(!c){ c=S.clients[r.id]={id:r.id,exemplo:false,acompanhante:r.acompanhante||'',visitas:{}}; if(!S.order.includes(r.id)) S.order.push(r.id); } c.nome=r.nome; c.segmento=r.segmento; c.pacoteH=r.pacote_h; c.inicio=r.inicio; c.tecnico=r.tecnico; if(!c.acompanhante) c.acompanhante=r.acompanhante||''; }); mudou=true; }
+    const {data:vis}=await sb.from('portal_visits').select('*');
+    if(vis&&vis.length){ vis.forEach(r=>{ const c=S.clients[r.client_id]; if(!c) return; const cur=c.visitas[r.mes]; const rt=new Date(r.updated_at).getTime(); if(cur&&cur._t&&cur._t>rt) return; const ag=cur&&cur.ag; const fotos=cur&&cur.cyc&&cur.cyc.ans; const cyc=r.cyc; if(cyc&&fotos){ Object.keys(cyc.ans||{}).forEach(k=>{ if(fotos[k]&&fotos[k].fotos) cyc.ans[k].fotos=fotos[k].fotos; }); } c.visitas[r.mes]={feita:r.feita,iniciada:r.iniciada,data:r.data||'',tecnico:r.tecnico||'',acompanhante:r.acompanhante||'',inicio:r.inicio||'',checkin:r.checkin||null,checkout:r.checkout||null,cyc:cyc||null,ag,_t:rt}; }); mudou=true; }
+    if(mudou){ save(); if(typeof render==='function'&&document.body.classList) render(); }
+  }catch(e){ return false; }
+  return mudou;
+}
+async function syncFlush(){ const sb=sbClient(); if(!sb) return; const q=syncQ(); if(!q.length) return; const pend=q.slice(); S.syncQ=[]; save(); for(const rec of pend){ try{ const {error}=await sb.from('portal_visits').upsert(rec,{onConflict:'client_id,mes'}); if(error) enqueue(rec); }catch(e){ enqueue(rec); } } }
+let _syncTimer=null;
+async function syncBoot(){ if(!sbClient()) return; try{ if(me()&&me().perfil==='gestao') await syncSeedIfEmpty(); }catch(e){} await syncFlush(); await syncPull();
+  if(_syncTimer) clearInterval(_syncTimer); _syncTimer=setInterval(()=>{ syncFlush(); syncPull(); },45000);
+  window.addEventListener('online',()=>{ syncFlush(); syncPull(); });
 }
 
 load(); bootAuth();
