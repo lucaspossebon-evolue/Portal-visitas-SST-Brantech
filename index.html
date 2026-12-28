@@ -1662,6 +1662,54 @@ function rVisita(){
 /* ---------------- RELATÓRIO ---------------- */
 function gauge(p){ const r=48,L=2*Math.PI*r; return `<svg width="112" height="112" viewBox="0 0 112 112" style="flex:0 0 auto"><circle cx="56" cy="56" r="${r}" fill="none" stroke="#EDF1EF" stroke-width="12"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="#15803D" stroke-width="12" stroke-dasharray="${L*p/100} ${L}" transform="rotate(-90 56 56)" stroke-linecap="round"/><text x="56" y="60" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="22" font-weight="700" fill="#0B3B34">${p}%</text><text x="56" y="76" text-anchor="middle" font-size="8.5" fill="#5C6B67" letter-spacing="1">ÍNDICE</text></svg>`; }
 
+
+/* ===== Relatório como link + envio (WhatsApp / e-mail) ===== */
+async function inlineFotos(container){
+  const imgs=[...container.querySelectorAll('img[data-fp]')];
+  for(const im of imgs){ const p=im.getAttribute('data-fp'); try{ const u=await fotoSignedUrl(p); if(u){ const resp=await fetch(u); const blob=await resp.blob(); const b64=await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(blob); }); im.src=b64; } }catch(e){} im.removeAttribute('data-fp'); im.removeAttribute('onclick'); }
+}
+async function gerarLinkRelatorio(cid,mes){
+  const sb=sbClient(); if(!sb||!sb.storage){ toast('Sem conexão para gerar o link agora.'); return null; }
+  rMes=mes; S.cur=cid; relView='doc'; rRelatorio();
+  const docEl=document.getElementById('report'); if(!docEl){ toast('Abra o relatório para gerar o link.'); return null; }
+  toast('Gerando o link do relatório…');
+  const clone=docEl.cloneNode(true); await inlineFotos(clone);
+  const styles=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+  const nome=S.clients[cid]?S.clients[cid].nome:'Relatório';
+  const html='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório — '+esc(nome)+'</title><style>'+styles+'\nbody{background:#eef1f0;margin:0;padding:18px 10px;font-family:Inter,system-ui,sans-serif}.doc{max-width:780px;margin:0 auto;background:#fff;border-radius:12px}.rep-bar,.rep-tools{display:none!important}</style></head><body><div class="app">'+clone.outerHTML+'</div></body></html>';
+  const token=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+  const path=cid+'/'+mes+'_'+token+'.html';
+  try{ const {error}=await sb.storage.from('portal-relatorios').upload(path,new Blob([html],{type:'text/html;charset=utf-8'}),{contentType:'text/html;charset=utf-8',upsert:true}); if(error){ toast('Falha ao gerar o link.'); return null; } }catch(e){ toast('Falha ao gerar o link.'); return null; }
+  const link=SUPA_URL+'/storage/v1/object/public/portal-relatorios/'+path;
+  const v=S.clients[cid].visitas[mes]; if(v){ v.repLink=link; save(); try{ pushVisit(cid,mes); }catch(e){} }
+  return link;
+}
+async function gerarEAbrir(cid,mes){ const link=await gerarLinkRelatorio(cid,mes); if(link){ render(); toast('Link gerado'); } }
+function msgRelatorio(cid,mes){ const c=S.clients[cid]; const link=c.visitas[mes]&&c.visitas[mes].repLink; return 'Olá! Segue o relatório da visita de Segurança do Trabalho — '+c.nome+' ('+mLabel(c,mes,1)+').\n\nAcesse: '+(link||''); }
+function waCliente(cid,mes,fone){ const num=(fone||'').replace(/\D/g,''); const full=num.length<=11?('55'+num):num; const txt=encodeURIComponent(msgRelatorio(cid,mes)); window.open('https://wa.me/'+full+'?text='+txt,'_blank'); }
+function emailCliente(cid,mes){ const c=S.clients[cid]; const to=(c.emails||[]).join(','); const link=c.visitas[mes]&&c.visitas[mes].repLink; const subj=encodeURIComponent('Relatório de visita SST — '+c.nome+' — '+mLabel(c,mes,1)); const body=encodeURIComponent('Olá,\n\nSegue o relatório da visita de segurança do trabalho referente a '+mLabel(c,mes,1)+'.\n\nAcessar: '+(link||'')+'\n\nAtenciosamente,\nBrantech — Segurança do Trabalho'); window.location.href='mailto:'+to+'?subject='+subj+'&body='+body; }
+function copiarLink(cid,mes){ const c=S.clients[cid]; const link=c.visitas[mes]&&c.visitas[mes].repLink; if(link&&navigator.clipboard){ navigator.clipboard.writeText(link).then(()=>toast('Link copiado')); } }
+function relEnviarHTML(c,i){
+  const v=c.visitas[i]; if(!v||!v.feita) return '';
+  const link=v.repLink;
+  const emails=c.emails||[], fones=c.fones||[];
+  let acoes='';
+  if(!link){ acoes=`<button class="btn btn-primary" style="width:100%" onclick="gerarEAbrir('${c.id}',${i})">Gerar link do relatório para enviar</button>`; }
+  else{
+    acoes=`<div style="font-size:12px;color:var(--muted);word-break:break-all;margin-bottom:8px">${esc(link)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${fones.length?fones.map(f=>`<button class="btn btn-ghost" onclick="waCliente('${c.id}',${i},'${f}')">WhatsApp ${esc(fmtFone(f))}</button>`).join(''):'<span class="mini" style="color:var(--muted)">Sem WhatsApp cadastrado</span>'}
+      ${emails.length?`<button class="btn btn-ghost" onclick="emailCliente('${c.id}',${i})">E-mail (${emails.length})</button>`:'<span class="mini" style="color:var(--muted)">Sem e-mail cadastrado</span>'}
+      <button class="btn btn-ghost" onclick="copiarLink('${c.id}',${i})">Copiar link</button>
+      <button class="btn btn-ghost" onclick="gerarEAbrir('${c.id}',${i})">Atualizar link</button>
+    </div>`;
+  }
+  return `<div class="gen-card rep-tools" style="margin-bottom:12px"><div class="gen-h">Enviar ao cliente</div>
+    <p class="gen-sub">${link?'Compartilhe o relatório pelo link. O cliente abre no navegador, sem login.':'Gere o link da página do relatório para enviar por WhatsApp ou e-mail.'}</p>
+    ${(emails.length||fones.length)?'':'<p class="mini" style="color:var(--pc);margin:0 0 8px">Cadastre e-mail/WhatsApp do cliente em Clientes → Dados do cliente.</p>'}
+    ${acoes}</div>`;
+}
+
 /* ===== Gestão: lista de relatórios concluídos com busca ===== */
 let relView='lista', relBusca='';
 function relItens(){ const out=[]; S.order.forEach(cid=>{ const c=S.clients[cid]; for(let i=0;i<12;i++){ const v=c.visitas[i]; if(v&&v.feita){ const ix=((typeof visIdx==='function'&&visIdx(c,i))||{}).idx; out.push({cid,c,mes:i,v,idx:ix,data:v.data||'',tec:v.tecnico||c.tecnico||''}); } } }); return out.sort((a,b)=>(b.data||'').localeCompare(a.data||'')); }
@@ -1700,7 +1748,7 @@ function rRelatorio(){
   const nt=i<11?cycTipo(i+1):null, ncf=nt?cycCfg(c,i+1):null;
   let k=2;
   const H=t=>`<h2 class="s"><span class="n">${++k}.</span> ${t}</h2>`;
-  el.innerHTML=`${repToolbar(c,feitas,i)}
+  el.innerHTML=`${repToolbar(c,feitas,i)}${relEnviarHTML(c,i)}
   <div class="doc" id="report">
     ${c.exemplo?'<div class="ex-banner">Relatório gerado com resultados de exemplo, para apresentação.</div>':''}
     <div class="rep-hdr"><img class="rep-logo" src="${LOGO}" alt="Brantech"><div class="ey">Assessoria em Segurança e Saúde no Trabalho</div><h1>Relatório de Visita — ${mLabel(c,i,1)}</h1><div class="sub">Auditoria de SST · base ${esc(segOf(c)?segOf(c).nome.toLowerCase():'')}</div></div>
@@ -1947,7 +1995,7 @@ function cleanCyc(cyc){ if(!cyc) return null; const out={modo:cyc.modo,tema:cyc.
 function syncQ(){ S.syncQ=S.syncQ||[]; return S.syncQ; }
 function enqueue(rec){ const q=syncQ(); const i=q.findIndex(x=>x.client_id===rec.client_id&&x.mes===rec.mes); if(i>=0) q[i]=rec; else q.push(rec); save(); }
 function visRec(cid,mes){ const c=S.clients[cid]; if(!c) return null; const v=c.visitas[mes]; if(!v) return null;
-  return {client_id:cid,mes:+mes,feita:!!v.feita,iniciada:!!(v.inicio||v.checkin||v.feita||(v.cyc&&v.cyc.ans&&Object.values(v.cyc.ans).some(r=>r&&r.a))),data:v.data||'',tecnico:v.tecnico||'',acompanhante:v.acompanhante||'',inicio:v.inicio||'',checkin:v.checkin||null,checkout:v.checkout||null,cyc:cleanCyc(v.cyc),idx:((typeof visIdx==='function'&&visIdx(c,mes))||{}).idx??null,updated_by:(me()&&me().nome)||'',updated_at:new Date().toISOString()}; }
+  return {client_id:cid,mes:+mes,feita:!!v.feita,iniciada:!!(v.inicio||v.checkin||v.feita||(v.cyc&&v.cyc.ans&&Object.values(v.cyc.ans).some(r=>r&&r.a))),data:v.data||'',tecnico:v.tecnico||'',acompanhante:v.acompanhante||'',inicio:v.inicio||'',checkin:v.checkin||null,checkout:v.checkout||null,cyc:cleanCyc(v.cyc),idx:((typeof visIdx==='function'&&visIdx(c,mes))||{}).idx??null,rep_link:v.repLink||null,updated_by:(me()&&me().nome)||'',updated_at:new Date().toISOString()}; }
 async function pushVisit(cid,mes){ const rec=visRec(cid,mes); if(!rec) return; const v=S.clients[cid].visitas[mes]; v._t=Date.now(); const sb=sbClient(); if(!sb){ enqueue(rec); return; } try{ const {error}=await sb.from('portal_visits').upsert(rec,{onConflict:'client_id,mes'}); if(error) enqueue(rec); }catch(e){ enqueue(rec); } }
 let _pvT={};
 function pushVisitSoon(cid,mes){ if(cid==null||mes==null) return; const k=cid+'_'+mes; clearTimeout(_pvT[k]); _pvT[k]=setTimeout(()=>pushVisit(cid,mes),1200); }
@@ -1958,7 +2006,7 @@ async function syncPull(){ const sb=sbClient(); if(!sb) return false; let mudou=
     const {data:cls}=await sb.from('portal_clients').select('*');
     if(cls&&cls.length){ cls.forEach(r=>{ let c=S.clients[r.id]; if(!c){ c=S.clients[r.id]={id:r.id,exemplo:false,acompanhante:r.acompanhante||'',visitas:{}}; if(!S.order.includes(r.id)) S.order.push(r.id); } c.nome=r.nome; c.segmento=r.segmento; c.pacoteH=r.pacote_h; c.inicio=r.inicio; c.tecnico=r.tecnico; if(!c.acompanhante) c.acompanhante=r.acompanhante||''; c.emails=r.emails||c.emails||[]; c.fones=r.fones||c.fones||[]; }); mudou=true; }
     const {data:vis}=await sb.from('portal_visits').select('*');
-    if(vis&&vis.length){ vis.forEach(r=>{ const c=S.clients[r.client_id]; if(!c) return; const cur=c.visitas[r.mes]; const rt=new Date(r.updated_at).getTime(); if(cur&&cur._t&&cur._t>rt) return; const ag=cur&&cur.ag; const fotos=cur&&cur.cyc&&cur.cyc.ans; const cyc=r.cyc; if(cyc&&fotos){ Object.keys(cyc.ans||{}).forEach(k=>{ if(fotos[k]&&fotos[k].fotos) cyc.ans[k].fotos=fotos[k].fotos; }); } c.visitas[r.mes]={feita:r.feita,iniciada:r.iniciada,data:r.data||'',tecnico:r.tecnico||'',acompanhante:r.acompanhante||'',inicio:r.inicio||'',checkin:r.checkin||null,checkout:r.checkout||null,cyc:cyc||null,ag,_t:rt}; }); mudou=true; }
+    if(vis&&vis.length){ vis.forEach(r=>{ const c=S.clients[r.client_id]; if(!c) return; const cur=c.visitas[r.mes]; const rt=new Date(r.updated_at).getTime(); if(cur&&cur._t&&cur._t>rt) return; const ag=cur&&cur.ag; const fotos=cur&&cur.cyc&&cur.cyc.ans; const cyc=r.cyc; if(cyc&&fotos){ Object.keys(cyc.ans||{}).forEach(k=>{ if(fotos[k]&&fotos[k].fotos) cyc.ans[k].fotos=fotos[k].fotos; }); } c.visitas[r.mes]={feita:r.feita,iniciada:r.iniciada,data:r.data||'',tecnico:r.tecnico||'',acompanhante:r.acompanhante||'',inicio:r.inicio||'',checkin:r.checkin||null,checkout:r.checkout||null,cyc:cyc||null,repLink:r.rep_link||(cur&&cur.repLink)||null,ag,_t:rt}; }); mudou=true; }
     if(mudou){ save(); if(typeof render==='function'&&document.body.classList) render(); }
   }catch(e){ return false; }
   return mudou;
