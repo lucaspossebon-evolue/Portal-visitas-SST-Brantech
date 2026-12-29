@@ -817,6 +817,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 /* corrige sobreposição Data/Técnico */
 .vinfo .fld{min-width:0}
 .vinfo .fld input,.vinfo .fld select{width:100%;box-sizing:border-box;min-width:0}
+.fld input[type=date],.fld input[type=time]{-webkit-appearance:none;-moz-appearance:none;appearance:none;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:center}
 .vinfo .fld label{white-space:normal;overflow:hidden;text-overflow:ellipsis}
 </style>
 
@@ -878,7 +879,7 @@ Object.entries(MODS).forEach(([mid,m])=>{ MNOME[mid]=m.nome; m.qs.forEach(q=>DQ[
 Object.values(SEGB).forEach(sg=>{ sg.meses=sg.meses.map(mid=>({id:mid,...MODS[mid]})); });
 Object.entries(SEGB).forEach(([k,sg])=>{ sg.k=k; sg.porRef={}; sg.ref.forEach(q=>q.ref.forEach(a=>(sg.porRef[a]=sg.porRef[a]||[]).push(q.id))); });
 const ORIG={A:'ACP',P:'Permobili',F:'Fazenda São José',T:'Treinatech',M:'Malacarne',S:'Típica do segmento',N:'Pelas NRs (sem plano)'};
-const APP_VERSION='v1.3'; /* <<< BUMPAR A CADA PUBLICACAO (v1.1, v1.2...) */
+const APP_VERSION='v1.4'; /* <<< BUMPAR A CADA PUBLICACAO (v1.1, v1.2...) */
 const RED=[['h1',1,'1 hora'],['h2',2,'2 horas'],['h4',4,'4 horas']];
 const NREF={h1:15,h2:35,h4:999}, NTEM={h1:7,h2:17,h4:999};
 function segOf(c){ return SEGB[c.segmento]||null; }
