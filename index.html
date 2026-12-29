@@ -82,7 +82,7 @@ body{
 .pad{padding:15px}
 
 /* ---------- Progress on audit ---------- */
-.prog{position:sticky; top:var(--appbarH,92px); z-index:20; background:var(--paper); padding:4px 2px 12px; margin:-4px -2px 4px}
+.prog{position:static; background:var(--paper); padding:4px 2px 12px; margin:-4px -2px 4px}
 .prog-row{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:7px}
 .prog-row .a{font-family:var(--disp); font-weight:600; font-size:14px}
 .prog-row .b{font-size:12px; color:var(--muted)}
@@ -617,6 +617,11 @@ table.tl td.l{text-align:left;max-width:200px;white-space:nowrap;overflow:hidden
 .doc .ckr i{font-style:normal;font-weight:700;width:14px;flex:0 0 14px;text-align:center}
 .doc .sig{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:36px}
 .doc .sig div{border-top:1px solid #333;padding-top:5px;font-size:10.5px;text-align:center;color:#333}
+.sigpad-wrap{margin:2px 0 12px}
+.sigpad-lab{display:block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.sigpad{width:100%;height:150px;border:1.5px dashed var(--brand-2);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair}
+.sigpad-row{display:flex;justify-content:space-between;align-items:center;margin-top:5px;gap:10px}
+.sigpad-hint{font-size:11px;color:var(--faint)}
 .doc .ex-banner{background:#FFF8EC;border:1px dashed #E2B66A;border-radius:7px;padding:7px 10px;font-size:10.5px;color:#7A4A06;margin:0 0 14px}
 @media (min-width:700px){ .months{grid-template-columns:repeat(3,1fr)} }
 /* ===== Perfis, agenda e menu ===== */
@@ -1248,7 +1253,7 @@ function agFormHTML(){
     <div class="cfg-grid" style="margin-top:8px">
       <div class="fld full"><label>Cliente</label><select id="ag-cli" onchange="agForm={cid:this.value};rAgenda()">${S.order.map(id=>`<option value="${id}" ${id===cid?'selected':''}>${esc(S.clients[id].nome)}</option>`).join('')}</select></div>
       <div class="fld full"><label>Visita do plano</label><select id="ag-vis" onchange="agForm={cid:'${cid}',i:+this.value};rAgenda()">${open.map(i=>`<option value="${i}" ${i===vi?'selected':''}>Visita ${i+1} · ${mLabel(c,i,1)} · ${CYCN[cycTipo(i)]}</option>`).join('')}</select></div>
-      <div class="fld"><label>Data</label><input id="ag-data" type="date" value="${ex?ex.data:''}"></div>
+      <div class="fld"><label>Data</label><input id="ag-data" type="date" value="${ex?ex.data:hoje()}"></div>
       <div class="fld"><label>Horário</label><input id="ag-hora" type="time" value="${ex?ex.hora:'08:00'}"></div>
       <div class="fld full"><label>Técnico</label><select id="ag-tec">${tecs.map(u=>`<option value="${u.id}" ${ex&&ex.tec===u.id?'selected':''}>${esc(u.nome)} · ${PERF[u.perfil].nome}</option>`).join('')}</select></div>
     </div><button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="salvarAg()">Salvar agendamento</button></div>`;
@@ -1647,7 +1652,7 @@ function rVisita(){
   el.innerHTML=`<div class="scr-head"><h1>Visita de ${mLabel(c,i,1)}</h1><p>${cf.tipo==='anual'?'Entrega do relatório do ano.':`${cf.tipo==='tema'?'Auditoria temática':'Auditoria de referência'}: ${cf.qs.length} perguntas, ≈ ${hmin(cf.qs.length*(cf.tipo==='tema'?QMIN_T:QMIN))} de ${c.pacoteH}h. Cada resposta entra no índice de conformidade do cliente.`}</p></div>
   ${mchips(i,'vMes')}
   <div class="card pad" style="margin-bottom:12px"><div class="vinfo">
-    <div class="fld"><label>Data</label><input type="date" value="${v.data||''}" onchange="setV(${i},'data',this.value)"></div>
+    <div class="fld"><label>Data</label><input type="date" value="${v.data||v.checkin&&v.checkin.data||hoje()}" onchange="setV(${i},'data',this.value)"></div>
     <div class="fld"><label>Técnico (quem faz a visita)</label><input value="${esc(v.tecnico||c.tecnico)}" onchange="setV(${i},'tecnico',this.value)"></div>
     <div class="fld full" style="grid-column:1/-1"><label>Quem acompanhou no cliente</label><input value="${esc(v.acompanhante??c.acompanhante)}" placeholder="Nome" onchange="setV(${i},'acompanhante',this.value)"></div>
   </div>${v.ag?`<div class="ag-line"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Agendada para ${wday(v.ag.data)}, ${fdt(v.ag.data)} às ${v.ag.hora} · ${esc(uName(v.ag.tec))}${v.inicio?` · iniciada às ${v.inicio}`:''}</div>`:''}${c.exemplo&&v.feita?'<div style="margin-top:9px"><span class="ex-tag" style="margin:0">resultados de exemplo</span></div>':''}</div>
@@ -1656,8 +1661,26 @@ function rVisita(){
   
   ${v.feita?matSugestaoHTML(c,i):''}
   <div class="gen-card fin-card" style="${(v.checkin||v.feita)?'':'display:none'}"><div class="gen-h">${v.feita?'Visita concluída':'Fechar a visita'}</div><p class="gen-sub">${v.feita?'Você ainda pode ajustar respostas. O relatório e o índice se atualizam sozinhos.':'Perguntas parciais ou não conformes pedem observação. Elas voltam primeiro nas próximas auditorias temáticas.'}</p>
+  <div class="sigpad-wrap"><label class="sigpad-lab">Assinatura do responsável${(v.acompanhante||c.acompanhante)?' · '+esc(v.acompanhante||c.acompanhante):''}</label>
+    <canvas id="sigpad" class="sigpad"></canvas>
+    <div class="sigpad-row"><span class="sigpad-hint">${v.assinatura?'Assinado · toque em Limpar para refazer':'Peça para o responsável assinar no quadro'}</span><button type="button" class="ident-close" onclick="sigClear(${i})">Limpar</button></div></div>
   <button class="btn btn-primary" style="width:100%" onclick="${v.feita?`rMes=${i};go('relatorio')`:`concluir(${i})`}">${v.feita?'Abrir relatório':'Concluir visita e gerar relatório'}</button></div>`;
-  audTop(i); cycTop(i);
+  audTop(i); cycTop(i); sigInit(i);
+}
+function sigClear(i){ const cv=document.getElementById('sigpad'); if(cv){ const x=cv.getContext('2d'); x.clearRect(0,0,cv.width,cv.height); } V(i).assinatura=null; save(); try{pushVisitSoon(S.cur,i);}catch(e){} const h=cv&&cv.parentNode&&cv.parentNode.querySelector('.sigpad-hint'); if(h) h.textContent='Peça para o responsável assinar no quadro'; }
+function sigInit(i){
+  const cv=document.getElementById('sigpad'); if(!cv) return; const v=V(i);
+  const w=cv.clientWidth||cv.offsetWidth||300, hgt=150, dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=w*dpr; cv.height=hgt*dpr; const x=cv.getContext('2d'); x.scale(dpr,dpr);
+  x.lineWidth=2.2; x.lineJoin='round'; x.lineCap='round'; x.strokeStyle='#0B3B34';
+  if(v.assinatura){ const im=new Image(); im.onload=()=>x.drawImage(im,0,0,w,hgt); im.src=v.assinatura; }
+  let draw=false,last=null;
+  const pos=e=>{ const r=cv.getBoundingClientRect(), t=e.touches&&e.touches[0]?e.touches[0]:e; return {x:t.clientX-r.left,y:t.clientY-r.top}; };
+  const start=e=>{ e.preventDefault(); draw=true; last=pos(e); };
+  const move=e=>{ if(!draw)return; e.preventDefault(); const p=pos(e); x.beginPath(); x.moveTo(last.x,last.y); x.lineTo(p.x,p.y); x.stroke(); last=p; };
+  const end=()=>{ if(!draw)return; draw=false; V(i).assinatura=cv.toDataURL('image/png'); save(); try{pushVisitSoon(S.cur,i);}catch(e){} const h=cv.parentNode&&cv.parentNode.querySelector('.sigpad-hint'); if(h) h.textContent='Assinado · toque em Limpar para refazer'; };
+  cv.addEventListener('mousedown',start); cv.addEventListener('mousemove',move); window.addEventListener('mouseup',end);
+  cv.addEventListener('touchstart',start,{passive:false}); cv.addEventListener('touchmove',move,{passive:false}); cv.addEventListener('touchend',end);
 }
 /* ---------------- RELATÓRIO ---------------- */
 function gauge(p){ const r=48,L=2*Math.PI*r; return `<svg width="112" height="112" viewBox="0 0 112 112" style="flex:0 0 auto"><circle cx="56" cy="56" r="${r}" fill="none" stroke="#EDF1EF" stroke-width="12"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="#15803D" stroke-width="12" stroke-dasharray="${L*p/100} ${L}" transform="rotate(-90 56 56)" stroke-linecap="round"/><text x="56" y="60" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="22" font-weight="700" fill="#0B3B34">${p}%</text><text x="56" y="76" text-anchor="middle" font-size="8.5" fill="#5C6B67" letter-spacing="1">ÍNDICE</text></svg>`; }
@@ -1679,32 +1702,31 @@ async function baixarPDF(cid,mes){
   try{
     const SC=2;
     const canvas=await html2canvas(clone,{scale:SC,useCORS:true,backgroundColor:'#ffffff',windowWidth:812});
-    // pontos seguros de quebra (topo de cada bloco/linha), em px do canvas
-    const scale=canvas.width/clone.offsetWidth;
-    const cTop=clone.getBoundingClientRect().top;
-    const marks=new Set([0, canvas.height]);
-    clone.querySelectorAll(':scope > *, .nc, .nc-block-title, table tr, .sig, .rep-foot-credit').forEach(el=>{
-      const t=Math.round((el.getBoundingClientRect().top-cTop)*scale);
-      if(t>0&&t<canvas.height) marks.add(t);
-    });
-    const breaks=[...marks].sort((a,b)=>a-b);
     const {jsPDF}=window.jspdf; const pdf=new jsPDF('p','mm','a4');
     const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
-    const pxPerMm=canvas.width/pw;            // imagem ocupa a largura da página
-    const pagePxH=Math.floor(ph*pxPerMm);     // px do canvas que cabem em uma página
+    const cw=canvas.width, chh=canvas.height, cctx=canvas.getContext('2d');
+    const pxPerMm=cw/pw;                       // imagem ocupa a largura da página
+    const pagePxH=Math.floor(ph*pxPerMm);      // px do canvas que cabem em uma página
+    const colStep=Math.max(1,Math.floor(cw/50)), band=Math.max(12,Math.round(SC*11));
+    const rowBlank=(d,ry)=>{ const base=ry*cw*4; for(let x=0;x<cw;x+=colStep){ const o=base+x*4; if(d[o]<244||d[o+1]<244||d[o+2]<244) return false; } return true; };
+    // Corte por PIXELS: dentro da janela [metade da página .. alvo], escolhe a faixa em branco
+    // MAIS ESPESSA (margem entre blocos) e corta nela — nunca no meio de texto, sem buracos grandes.
+    function findCut(yTop){
+      const target=Math.min(yTop+pagePxH,chh); if(target>=chh) return chh;
+      const lo=Math.max(yTop+Math.floor(pagePxH*0.5), target-Math.floor(pagePxH*0.5)); const hh=target-lo; if(hh<=0) return target;
+      let d; try{ d=cctx.getImageData(0,lo,cw,hh).data; }catch(e){ return target; }
+      let best=0,bestB=-1,run=0;
+      for(let ry=0;ry<hh;ry++){ if(rowBlank(d,ry)){ run++; if(run>=best){best=run;bestB=ry;} } else run=0; }
+      return (best>=band&&bestB>=0)?lo+bestB:target;
+    }
     let y=0, first=true, guard=0;
-    while(y<canvas.height-1 && guard++<400){
-      const target=y+pagePxH;
-      let cut=-1; for(const b of breaks){ if(b>y+4 && b<=target){ cut=b; } }
-      if(cut<=y) cut=Math.min(target, canvas.height);   // bloco maior que a página → corte forçado
-      const sliceH=cut-y;
-      const c2=document.createElement('canvas'); c2.width=canvas.width; c2.height=sliceH;
-      const ctx=c2.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,c2.width,c2.height);
-      ctx.drawImage(canvas,0,y,canvas.width,sliceH,0,0,canvas.width,sliceH);
-      const imgData=c2.toDataURL('image/jpeg',0.92);
-      const imgHmm=sliceH/pxPerMm;
+    while(y<chh-1 && guard++<400){
+      const cut=findCut(y); const sliceH=cut-y; if(sliceH<=0) break;
+      const c2=document.createElement('canvas'); c2.width=cw; c2.height=sliceH;
+      const ctx=c2.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cw,sliceH);
+      ctx.drawImage(canvas,0,y,cw,sliceH,0,0,cw,sliceH);
       if(!first) pdf.addPage();
-      pdf.addImage(imgData,'JPEG',0,0,pw,imgHmm);
+      pdf.addImage(c2.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,sliceH/pxPerMm);
       first=false; y=cut;
     }
     const c=S.clients[cid]; const nome='Relatorio_'+((c&&c.nome)||'').replace(/[^a-z0-9]/gi,'_').slice(0,28)+'_'+mLabel(c,mes==='anual'?10:mes).replace('/','-')+'.pdf';
@@ -1824,10 +1846,10 @@ function rRelatorio(){
     ${cycReport(c,i,++k)}
     ${temNR?audReport(c,i).replace('<span class="n">4.</span> Auditoria da área por NR','<span class="n">'+(++k)+'.</span> Complemento por NR (portal SST)'):''}
     ${H('Pendências e responsáveis')}
-    ${pend.length?`<table class="t" style="table-layout:fixed;word-break:break-word"><colgroup><col style="width:25%"><col style="width:12%"><col style="width:17%"><col style="width:12%"><col style="width:34%"></colgroup><thead><tr><th>Pergunta</th><th>Situação</th><th>Responsável</th><th>Prazo</th><th>Ação recomendada</th></tr></thead><tbody>${pend.slice(0,25).map(id=>{ const {a,q}=QB(id), r=cf.ans[id]; return `<tr><td>${esc(a.nome)}<br><span style="color:#93A099;font-size:10px">${esc(a.nr)}</span></td><td>${AST[r.a]}</td><td>${esc(r.resp||'—')}</td><td>${r.prazo?fdt(r.prazo):'—'}</td><td>${esc(q.acao)}</td></tr>`; }).join('')}</tbody></table>${pend.length>25?`<p>E mais ${pend.length-25} perguntas.</p>`:''}`:'<p>Sem pendências nas perguntas desta visita.</p>'}
+    ${pend.length?`<table class="t" style="table-layout:fixed;word-break:break-word"><colgroup><col style="width:33%"><col style="width:16%"><col style="width:51%"></colgroup><thead><tr><th>Pergunta</th><th>Situação</th><th>Ação recomendada</th></tr></thead><tbody>${pend.slice(0,25).map(id=>{ const {a,q}=QB(id), r=cf.ans[id]; return `<tr><td>${esc(a.nome)}<br><span style="color:#93A099;font-size:10px">${esc(a.nr)}</span></td><td>${AST[r.a]}</td><td>${esc(q.acao)}</td></tr>`; }).join('')}</tbody></table>${pend.length>25?`<p>E mais ${pend.length-25} perguntas.</p>`:''}`:'<p>Sem pendências nas perguntas desta visita.</p>'}
     ${H('Próxima visita'+(i<11?' — '+mLabel(c,i+1,1):''))}
     ${nt?`<p>${nt==='anual'?'Entrega do relatório do ano, comparando a base com a repetição.':nt==='repete'?`Repetição da auditoria de referência, com as mesmas ${ncf.qs.length} perguntas.`:`Auditoria temática: <b>${esc(temaNome(ncf.tema))}</b> (${esc((mesTema(c,i+1)||{}).foco||'')}), com ${ncf.qs.length} perguntas.`}</p>`:'<p>Encerramento do ciclo de 12 visitas.</p>'}
-    <div class="sig"><div>${esc(v.tecnico||c.tecnico)}<br>Técnico Brantech</div><div>${esc(v.acompanhante||'')}<br>Responsável pela empresa</div></div>
+    <div class="sig"><div>${esc(v.tecnico||c.tecnico)}<br>Técnico Brantech</div><div style="position:relative">${v.assinatura?`<img src="${v.assinatura}" alt="assinatura" style="position:absolute;left:50%;bottom:100%;transform:translateX(-50%);max-height:46px;max-width:92%;margin-bottom:3px">`:''}${esc(v.acompanhante||'')}<br>Responsável pela empresa</div></div>
     <div class="rep-foot-credit">Brantech — Sistemas de Segurança do Trabalho · desenvolvido por Evolue — Treinamento e Desenvolvimento</div>
   </div>`;
 }
