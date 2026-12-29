@@ -1677,12 +1677,36 @@ async function baixarPDF(cid,mes){
   const clone=src.cloneNode(true); try{ await inlineFotos(clone); }catch(e){}
   const holder=document.createElement('div'); holder.className='app'; holder.style.cssText='position:fixed;left:-99999px;top:0;width:780px;background:#fff;padding:16px'; holder.appendChild(clone); document.body.appendChild(holder);
   try{
-    const canvas=await html2canvas(clone,{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:812});
+    const SC=2;
+    const canvas=await html2canvas(clone,{scale:SC,useCORS:true,backgroundColor:'#ffffff',windowWidth:812});
+    // pontos seguros de quebra (topo de cada bloco/linha), em px do canvas
+    const scale=canvas.width/clone.offsetWidth;
+    const cTop=clone.getBoundingClientRect().top;
+    const marks=new Set([0, canvas.height]);
+    clone.querySelectorAll(':scope > *, .nc, .nc-block-title, table tr, .sig, .rep-foot-credit').forEach(el=>{
+      const t=Math.round((el.getBoundingClientRect().top-cTop)*scale);
+      if(t>0&&t<canvas.height) marks.add(t);
+    });
+    const breaks=[...marks].sort((a,b)=>a-b);
     const {jsPDF}=window.jspdf; const pdf=new jsPDF('p','mm','a4');
     const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
-    const imgW=pw, imgH=canvas.height*pw/canvas.width; const img=canvas.toDataURL('image/jpeg',0.9);
-    let heightLeft=imgH, position=0; pdf.addImage(img,'JPEG',0,position,imgW,imgH); heightLeft-=ph;
-    while(heightLeft>0){ position-=ph; pdf.addPage(); pdf.addImage(img,'JPEG',0,position,imgW,imgH); heightLeft-=ph; }
+    const pxPerMm=canvas.width/pw;            // imagem ocupa a largura da página
+    const pagePxH=Math.floor(ph*pxPerMm);     // px do canvas que cabem em uma página
+    let y=0, first=true, guard=0;
+    while(y<canvas.height-1 && guard++<400){
+      const target=y+pagePxH;
+      let cut=-1; for(const b of breaks){ if(b>y+4 && b<=target){ cut=b; } }
+      if(cut<=y) cut=Math.min(target, canvas.height);   // bloco maior que a página → corte forçado
+      const sliceH=cut-y;
+      const c2=document.createElement('canvas'); c2.width=canvas.width; c2.height=sliceH;
+      const ctx=c2.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,c2.width,c2.height);
+      ctx.drawImage(canvas,0,y,canvas.width,sliceH,0,0,canvas.width,sliceH);
+      const imgData=c2.toDataURL('image/jpeg',0.92);
+      const imgHmm=sliceH/pxPerMm;
+      if(!first) pdf.addPage();
+      pdf.addImage(imgData,'JPEG',0,0,pw,imgHmm);
+      first=false; y=cut;
+    }
     const c=S.clients[cid]; const nome='Relatorio_'+((c&&c.nome)||'').replace(/[^a-z0-9]/gi,'_').slice(0,28)+'_'+mLabel(c,mes==='anual'?10:mes).replace('/','-')+'.pdf';
     const blob=pdf.output('blob'); const url=URL.createObjectURL(blob);
     if(win){ try{ win.location.href=url; }catch(e){ win=null; } }
