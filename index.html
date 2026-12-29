@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>Visitas SST — Brantech</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -802,7 +802,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
 .pickbtn{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border:1.5px solid #dfe3e6;border-radius:13px;background:#fff;cursor:pointer;font-weight:600;color:var(--brand,#0B3B34);font-size:13px}
 .pav{width:40px;height:40px;border-radius:50%;background:var(--brand,#0B3B34);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
 .mtag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;background:#EDF1EF;color:var(--brand,#0B3B34);font-weight:600}
-.matfl{padding:9px 11px;border:1.5px solid #dfe3e6;border-radius:10px;font-size:14px;background:#fff;flex:1}
+.matfl{padding:9px 11px;border:1.5px solid #dfe3e6;border-radius:10px;font-size:16px;background:#fff;flex:1}
 /* Modal (folha) — usado por materiais e prévia de segmento */
 .sheet-bg{position:fixed;inset:0;z-index:10000;background:rgba(10,30,25,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.28);-webkit-overflow-scrolling:touch}
@@ -877,7 +877,7 @@ Object.entries(MODS).forEach(([mid,m])=>{ MNOME[mid]=m.nome; m.qs.forEach(q=>DQ[
 Object.values(SEGB).forEach(sg=>{ sg.meses=sg.meses.map(mid=>({id:mid,...MODS[mid]})); });
 Object.entries(SEGB).forEach(([k,sg])=>{ sg.k=k; sg.porRef={}; sg.ref.forEach(q=>q.ref.forEach(a=>(sg.porRef[a]=sg.porRef[a]||[]).push(q.id))); });
 const ORIG={A:'ACP',P:'Permobili',F:'Fazenda São José',T:'Treinatech',M:'Malacarne',S:'Típica do segmento',N:'Pelas NRs (sem plano)'};
-const APP_VERSION='v1.1'; /* <<< BUMPAR A CADA PUBLICACAO (v1.1, v1.2...) */
+const APP_VERSION='v1.2'; /* <<< BUMPAR A CADA PUBLICACAO (v1.1, v1.2...) */
 const RED=[['h1',1,'1 hora'],['h2',2,'2 horas'],['h4',4,'4 horas']];
 const NREF={h1:15,h2:35,h4:999}, NTEM={h1:7,h2:17,h4:999};
 function segOf(c){ return SEGB[c.segmento]||null; }
@@ -1766,7 +1766,7 @@ async function gerarLinkRelatorio(cid,mes){
   const clone=docEl.cloneNode(true); await inlineFotos(clone);
   const styles=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
   const nome=S.clients[cid]?S.clients[cid].nome:'Relatório';
-  const html='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório — '+esc(nome)+'</title><style>'+styles+'\nbody{background:#eef1f0;margin:0;padding:18px 10px;font-family:Inter,system-ui,sans-serif}.doc{max-width:780px;margin:0 auto;background:#fff;border-radius:12px}.rep-bar,.rep-tools{display:none!important}</style></head><body><div class="app">'+clone.outerHTML+'</div></body></html>';
+  const html='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Relatório — '+esc(nome)+'</title><style>'+styles+'\nbody{background:#eef1f0;margin:0;padding:18px 10px;font-family:Inter,system-ui,sans-serif}.doc{max-width:780px;margin:0 auto;background:#fff;border-radius:12px}.rep-bar,.rep-tools{display:none!important}</style></head><body><div class="app">'+clone.outerHTML+'</div></body></html>';
   const token=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
   const path=cid+'/'+mes+'_'+token+'.html';
   try{ const {error}=await sb.storage.from('portal-relatorios').upload(path,new Blob([html],{type:'text/html;charset=utf-8'}),{contentType:'text/html;charset=utf-8',upsert:true}); if(error){ toast('Falha ao gerar o link.'); return null; } }catch(e){ toast('Falha ao gerar o link.'); return null; }
