@@ -877,7 +877,7 @@ Object.entries(MODS).forEach(([mid,m])=>{ MNOME[mid]=m.nome; m.qs.forEach(q=>DQ[
 Object.values(SEGB).forEach(sg=>{ sg.meses=sg.meses.map(mid=>({id:mid,...MODS[mid]})); });
 Object.entries(SEGB).forEach(([k,sg])=>{ sg.k=k; sg.porRef={}; sg.ref.forEach(q=>q.ref.forEach(a=>(sg.porRef[a]=sg.porRef[a]||[]).push(q.id))); });
 const ORIG={A:'ACP',P:'Permobili',F:'Fazenda São José',T:'Treinatech',M:'Malacarne',S:'Típica do segmento',N:'Pelas NRs (sem plano)'};
-const APP_VERSION='v1.0'; /* <<< BUMPAR A CADA PUBLICACAO (v1.1, v1.2...) */
+const APP_VERSION='v1.1'; /* <<< BUMPAR A CADA PUBLICACAO (v1.1, v1.2...) */
 const RED=[['h1',1,'1 hora'],['h2',2,'2 horas'],['h4',4,'4 horas']];
 const NREF={h1:15,h2:35,h4:999}, NTEM={h1:7,h2:17,h4:999};
 function segOf(c){ return SEGB[c.segmento]||null; }
@@ -1260,12 +1260,20 @@ function agFormHTML(){
       <div class="fld full"><label>Técnico</label><select id="ag-tec">${tecs.map(u=>`<option value="${u.id}" ${ex&&ex.tec===u.id?'selected':''}>${esc(u.nome)} · ${PERF[u.perfil].nome}</option>`).join('')}</select></div>
     </div><button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="salvarAg()">Salvar agendamento</button></div>`;
 }
+let semBusca='';
+function semItems(){ return S.order.map(cid=>{ const c=S.clients[cid], i=firstOpen(c), v=c.visitas[i]; return (!v||!v.ag)?{cid,c,i}:null; }).filter(Boolean); }
+function semListaHTML(){ const termo=_na((semBusca||'').trim()); let arr=semItems();
+  if(termo) arr=arr.filter(x=>_na(x.c.nome).includes(termo)||_na(SEGS[x.c.segmento]||'').includes(termo));
+  if(!arr.length) return `<div class="empty-state" style="padding:14px 4px">Nenhuma empresa encontrada${termo?' para “'+esc(semBusca)+'”.':'.'}</div>`;
+  return arr.map(x=>`<div class="u-row" style="margin-bottom:6px"><div class="grow"><div class="un">${esc(x.c.nome)}</div><div class="ud">Visita ${x.i+1} · ${mLabel(x.c,x.i,1)} · ${CYCN[cycTipo(x.i)]}</div></div><button onclick="agForm={cid:'${x.cid}',i:${x.i}};rAgenda();window.scrollTo(0,0)">Agendar</button></div>`).join('');
+}
+function filtrarSem(v){ semBusca=v; const el=document.getElementById('sem-list'); if(el) el.innerHTML=semListaHTML(); }
 function rAgenda(){
   const el=document.getElementById('scr-agenda'), u=me(), hj=hoje();
   if(agFil==null) agFil=u.perfil==='tecnico'?'minhas':'todas';
   let all=agItems(); if(agFil==='minhas') all=all.filter(x=>x.v.ag.tec===u.id);
   const H=all.filter(x=>x.v.ag.data===hj&&!x.v.feita), P=all.filter(x=>x.v.ag.data>hj&&!x.v.feita), A=all.filter(x=>x.v.ag.data<hj&&!x.v.feita), F=all.filter(x=>x.v.feita).reverse().slice(0,4);
-  const sem=S.order.map(cid=>{ const c=S.clients[cid], i=firstOpen(c), v=c.visitas[i]; return (!v||!v.ag)?{cid,c,i}:null; }).filter(Boolean);
+  const sem=semItems();
   const sec=(t,arr)=>arr.length?`<div class="ag-sec">${t}<span class="ct">${arr.length}</span></div><div class="ag-grid">${arr.map(x=>agCard(x,hj)).join('')}</div>`:'';
   el.innerHTML=`<div class="scr-head"><h1>Olá, ${esc(u.nome)}</h1><p>${wday(hj)}, ${fdt(hj)} · ${H.length?`${H.length} visita${H.length>1?'s':''} hoje`:'nenhuma visita hoje'}</p></div>
   <div class="filters" style="padding-top:0"><button class="chip ${agFil==='minhas'?'on':''}" onclick="agFil='minhas';rAgenda()">Minhas visitas</button><button class="chip ${agFil==='todas'?'on':''}" onclick="agFil='todas';rAgenda()">Todos os técnicos</button>
@@ -1273,7 +1281,9 @@ function rAgenda(){
   <div style="margin-top:10px">${agForm&&can('agenda')?agFormHTML():''}</div>
   ${sec('Hoje',H)}${sec('Atrasadas',A)}${sec('Próximas',P)}
   ${!H.length&&!P.length&&!A.length?`<div class="card empty-state">Nenhuma visita agendada ${agFil==='minhas'?'para você':''}.</div>`:''}
-  ${can('agenda')&&sem.length?`<div class="ag-sec">Próxima visita sem data<span class="ct">${sem.length}</span></div><div class="card pad">${sem.map(x=>`<div class="u-row" style="margin-bottom:6px"><div class="grow"><div class="un">${esc(x.c.nome)}</div><div class="ud">Visita ${x.i+1} · ${mLabel(x.c,x.i,1)} · ${CYCN[cycTipo(x.i)]}</div></div><button onclick="agForm={cid:'${x.cid}',i:${x.i}};rAgenda();window.scrollTo(0,0)">Agendar</button></div>`).join('')}</div>`:''}
+  ${can('agenda')&&sem.length?`<div class="ag-sec">Próxima visita sem data<span class="ct">${sem.length}</span></div><div class="card pad">
+    <input class="matfl" style="width:100%;box-sizing:border-box;margin-bottom:10px" placeholder="Buscar empresa pelo nome…" value="${esc(semBusca||'')}" oninput="filtrarSem(this.value)">
+    <div id="sem-list">${semListaHTML()}</div></div>`:''}
   ${sec('Realizadas',F)}
   <p class="rep-note">No sistema final, cada técnico entra com o próprio e-mail e já cai nesta tela com as visitas do dia. Aqui no protótipo, troque de usuário em Equipe e acessos.</p>
   <div class="ver-tag">Versão ${APP_VERSION}</div>`;
@@ -1307,9 +1317,9 @@ function rEquipe(){
 /* ---------------- CLIENTES ---------------- */
 let cliBusca='';
 function clienteIds(){
-  const souTec=me().perfil==='tecnico'; const termo=(cliBusca||'').trim().toLowerCase();
+  const souTec=me().perfil==='tecnico'; const termo=_na((cliBusca||'').trim());
   return S.order.filter(id=>{ const c=S.clients[id]; if(!c) return false;
-    if(termo) return c.nome.toLowerCase().includes(termo)||((SEGS[c.segmento]||'').toLowerCase().includes(termo))||((c.tecnico||'').toLowerCase().includes(termo));
+    if(termo) return _na(c.nome).includes(termo)||_na(SEGS[c.segmento]||'').includes(termo)||_na(c.tecnico||'').includes(termo);
     if(souTec) return (c.tecnico||'')===me().nome;
     return true; });
 }
@@ -1335,10 +1345,10 @@ function rClientes(){
     <label style="display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:6px">${(cliBusca||'').trim()?'Busca em todas as empresas':'Sua carteira'}</label>
     <input class="matfl" style="width:100%;box-sizing:border-box" placeholder="Buscar outra empresa (visita avulsa)…" value="${esc(cliBusca||'')}" oninput="filtrarClientes(this.value)">
     <p style="font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.4">${(cliBusca||'').trim()?'Toque na empresa para abrir e fazer a visita — a auditoria fica registrada no seu nome.':'Mostrando só os seus clientes. Para uma auditoria esporádica em outra empresa, busque pelo nome acima.'}</p>
-  </div>`:'';
+  </div>`:`<div class="card pad" style="margin-bottom:12px">
+    <input class="matfl" style="width:100%;box-sizing:border-box" placeholder="Buscar empresa pelo nome ou segmento…" value="${esc(cliBusca||'')}" oninput="filtrarClientes(this.value)"></div>`;
   const list=`${buscaBox}<div id="cli-list">${listaClientesHTML()}</div>`;
   el.innerHTML=`<div class="scr-head"><h1>Clientes</h1><p>As visitas seguem a base do segmento do cliente. O anel mostra o índice da auditoria de referência, pela mesma fórmula da Auditoria SST.</p></div>
-  <div class="proto-note"><b>Protótipo para avaliação.</b> Há uma base para cada um dos ${Object.keys(SEGB).length} segmentos, montada com planos de ação reais de clientes. Só Saúde ainda não tem plano. As perguntas precisam da conferência da equipe técnica antes do uso. Os resultados de 2026 da ACP são de exemplo. Os dados ficam só neste navegador.</div>
   <div class="card pad" style="margin-bottom:14px"><label style="display:block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:9px">Carteira</label><div class="cl-grid">${list}</div>
     ${can('novo')?`<button class="aud-new" onclick="document.getElementById('novo').style.display='block';this.style.display='none'">+ Novo cliente</button>`:''}
     <div id="novo" style="display:none;margin-top:10px">
