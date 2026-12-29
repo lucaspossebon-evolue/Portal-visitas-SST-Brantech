@@ -624,6 +624,29 @@ table.tl td.l{text-align:left;max-width:200px;white-space:nowrap;overflow:hidden
 .sigpad-row{display:flex;justify-content:space-between;align-items:center;margin-top:5px;gap:10px}
 .sigpad-hint{font-size:11px;color:var(--faint)}
 .ver-tag{text-align:center;font-size:11px;color:var(--faint);margin:16px 0 4px;letter-spacing:.03em}
+.back-link{background:none;border:none;color:var(--brand);font-weight:700;font-size:13px;padding:2px 0 8px;cursor:pointer;font-family:var(--body)}
+.plano-cta{border:1.5px solid var(--brand)}
+.pl-prog-row{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--text)}
+.pl-arrow{color:var(--brand);font-weight:700;font-size:13px}
+.pl-chips{display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap}
+.pl-chip{background:var(--surface-2);border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:7px 13px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--body)}
+.pl-chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pl-card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:10px;border-left:4px solid var(--line)}
+.pl-card.done{opacity:.72;border-left-color:var(--ok)}
+.pl-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.pl-sit{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:2px 8px;border-radius:99px;color:#fff}
+.pl-sit.nc{background:var(--no)} .pl-sit.pc{background:var(--pc)}
+.pl-ori{font-size:11.5px;color:var(--faint)}
+.pl-ok-tag{font-size:11px;font-weight:700;color:var(--ok);margin-left:auto}
+.pl-q{font-weight:700;font-size:14px;color:var(--text);line-height:1.3;margin-bottom:5px}
+.pl-card.done .pl-q{text-decoration:line-through;text-decoration-color:var(--faint)}
+.pl-nr{font-size:11px;font-weight:600;color:var(--faint)}
+.pl-line{font-size:12.5px;color:var(--muted);line-height:1.42;margin-top:3px}
+.pl-line b{color:var(--text)}
+.pl-resinfo{font-size:11.5px;color:var(--ok);font-weight:600;margin-top:6px}
+.pl-btn{margin-top:10px;width:100%;border-radius:9px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--body);border:1.5px solid}
+.pl-btn.do{background:var(--brand);border-color:var(--brand);color:#fff}
+.pl-btn.undo{background:#fff;border-color:var(--line);color:var(--muted)}
 .doc .ex-banner{background:#FFF8EC;border:1px dashed #E2B66A;border-radius:7px;padding:7px 10px;font-size:10.5px;color:#7A4A06;margin:0 0 14px}
 @media (min-width:700px){ .months{grid-template-columns:repeat(3,1fr)} }
 /* ===== Perfis, agenda e menu ===== */
@@ -879,7 +902,7 @@ Object.entries(MODS).forEach(([mid,m])=>{ MNOME[mid]=m.nome; m.qs.forEach(q=>DQ[
 Object.values(SEGB).forEach(sg=>{ sg.meses=sg.meses.map(mid=>({id:mid,...MODS[mid]})); });
 Object.entries(SEGB).forEach(([k,sg])=>{ sg.k=k; sg.porRef={}; sg.ref.forEach(q=>q.ref.forEach(a=>(sg.porRef[a]=sg.porRef[a]||[]).push(q.id))); });
 const ORIG={A:'ACP',P:'Permobili',F:'Fazenda São José',T:'Treinatech',M:'Malacarne',S:'Típica do segmento',N:'Pelas NRs (sem plano)'};
-const APP_VERSION='v1.4'; /* <<< BUMPAR A CADA PUBLICACAO (v1.1, v1.2...) */
+const APP_VERSION='v1.5'; /* <<< BUMPAR A CADA PUBLICACAO (v1.1, v1.2...) */
 const RED=[['h1',1,'1 hora'],['h2',2,'2 horas'],['h4',4,'4 horas']];
 const NREF={h1:15,h2:35,h4:999}, NTEM={h1:7,h2:17,h4:999};
 function segOf(c){ return SEGB[c.segmento]||null; }
@@ -1192,7 +1215,7 @@ function renderNav(){
   return;
   document.getElementById('nav').innerHTML=NAV.map(([id,lb,d])=>`<button class="${id===on?'on':''}" onclick="go('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg><span class="lb">${lb}</span></button>`).join('');
 }
-function go(id){ screen=id; if(id!=='biblioteca') libMode=null; if(id==='relatorio' && me().perfil==='gestao') relView='lista'; render(); window.scrollTo(0,0); }
+function go(id){ screen=id; if(id!=='biblioteca') libMode=null; if(id==='relatorio' && me().perfil==='gestao') relView='lista'; if(id==='ano') anoView='dash'; render(); window.scrollTo(0,0); }
 function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2600); }
 function ring(p,size=46,sw=5,col='var(--ok)'){ const r=(size-sw)/2, L=2*Math.PI*r; return `<svg width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#E9EEEC" stroke-width="${sw}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${L*p/100} ${L}"/></svg>`; }
 function hmin(min){ const h=Math.floor(min/60), m=min%60; return h?`${h}h${m?String(m).padStart(2,'0'):''}`:`${m} min`; }
@@ -1479,8 +1502,40 @@ function clienteCfg(c){
       <div class="setor-add"><input id="cli-fone" inputmode="numeric" placeholder="27999999999" onkeydown="if(event.key===\u0027Enter\u0027){event.preventDefault();addFone()}"><button type="button" onclick="addFone()">Adicionar</button></div></div>
     </div></details>`;
 }
+let anoView='dash', planoFiltro='pend';
+function planoItems(c){
+  const last={};
+  for(let vi=0;vi<12;vi++){ const v=c.visitas[vi]; if(!v||!v.feita) continue; const ans=(cycCfg(c,vi).ans)||{};
+    Object.keys(ans).forEach(id=>{ const r=ans[id]; if(r&&r.a) last[id]=vi; }); }
+  return Object.keys(last).map(id=>({vi:last[id],id,r:cycCfg(c,last[id]).ans[id]})).filter(x=>x.r.a==='PC'||x.r.a==='NC');
+}
+function planoOrigem(c,vi){ return vi===0?'Referência':vi===10?'Repetição':(temaNome((cycCfg(c,vi)||{}).tema)||'Auditoria temática'); }
+function planoResolvido(vi,id){ const r=CQ(vi,id); if(r.resolvido){ r.resolvido=false; delete r.resolvidoEm; delete r.resolvidoPor; } else { r.resolvido=true; r.resolvidoEm=hoje(); r.resolvidoPor=me().nome; } save(); try{pushVisitSoon(S.cur,vi);}catch(e){} const y=window.scrollY; rAno(); window.scrollTo(0,y); }
+function setPlanoFiltro(f){ planoFiltro=f; const y=window.scrollY; rAno(); window.scrollTo(0,y); }
+function planoCard(c,x){ const {a,q}=QB(x.id), r=x.r, nc=r.a==='NC';
+  return `<div class="pl-card ${r.resolvido?'done':''}">
+    <div class="pl-top"><span class="pl-sit ${nc?'nc':'pc'}">${AST[r.a]}</span><span class="pl-ori">${mLabel(c,x.vi)} · ${esc(planoOrigem(c,x.vi))}</span>${r.resolvido?'<span class="pl-ok-tag">✓ Resolvido</span>':''}</div>
+    <div class="pl-q">${esc(a.nome)}${a.nr?` <span class="pl-nr">${esc(a.nr)}</span>`:''}</div>
+    ${(r.obs||'').trim()?`<div class="pl-line"><b>Constatado:</b> ${esc(r.obs)}</div>`:''}
+    <div class="pl-line"><b>Ação:</b> ${esc(q.acao||'—')}</div>
+    ${r.resolvido?`<div class="pl-resinfo">Resolvido em ${fdt(r.resolvidoEm)}${r.resolvidoPor?' · '+esc(r.resolvidoPor):''}</div>`:''}
+    <button class="pl-btn ${r.resolvido?'undo':'do'}" onclick="planoResolvido(${x.vi},'${x.id}')">${r.resolvido?'↩ Reabrir item':'✓ Marcar como resolvido'}</button>
+  </div>`;
+}
+function planoHTML(c){
+  const items=planoItems(c), tot=items.length, resolv=items.filter(x=>x.r.resolvido).length, pend=tot-resolv;
+  let show=items.filter(x=>planoFiltro==='pend'?!x.r.resolvido:planoFiltro==='ok'?x.r.resolvido:true);
+  show=show.slice().sort((a,b)=>((a.r.resolvido?2:0)+(a.r.a==='NC'?0:1))-((b.r.resolvido?2:0)+(b.r.a==='NC'?0:1)));
+  const chip=(f,lb)=>`<button class="pl-chip ${planoFiltro===f?'on':''}" onclick="setPlanoFiltro('${f}')">${lb}</button>`;
+  return `<div class="scr-head"><h1>Plano de ação</h1><p>Itens parciais e não conformes das auditorias. Marque como resolvido conforme o cliente corrige — assim dá para acompanhar a evolução ao longo do ano.</p></div>
+    <button class="back-link" onclick="anoView='dash';rAno();window.scrollTo(0,0)">← Voltar ao ano</button>
+    <div class="card pad" style="margin:4px 0 12px"><div class="pl-prog-row"><b>${resolv} de ${tot} resolvidos</b><span>${pend} pendente${pend===1?'':'s'}</span></div><div class="hbar" style="margin-top:8px"><i style="width:${tot?Math.round(resolv*100/tot):0}%;background:var(--ok)"></i></div></div>
+    <div class="pl-chips">${chip('pend','Pendentes · '+pend)}${chip('ok','Resolvidos · '+resolv)}${chip('all','Todos · '+tot)}</div>
+    ${show.length?show.map(x=>planoCard(c,x)).join(''):`<div class="card pad"><div class="empty-state" style="padding:16px 4px">${planoFiltro==='ok'?'Nenhum item resolvido ainda.':planoFiltro==='pend'?'Nenhuma pendência em aberto. 🎉':'Nenhum item.'}</div></div>`}`;
+}
 function rAno(){
   const c=C(), el=document.getElementById('scr-ano'), cap=c.pacoteH*60, nx=firstOpen(c), p=nota(c);
+  if(anoView==='plano'){ el.innerHTML=planoHTML(c); return; }
   const cards=Array.from({length:12},(_,i)=>{
     const t=cycTipo(i), cf=cycCfg(c,i), nq=t==='anual'?0:cf.qs.length, mn=nq*(t==='tema'?QMIN_T:QMIN), v=c.visitas[i], done=v&&v.feita, ix=done?visIdx(c,i):null;
     const started=v&&v.iniciada&&!done; const stt=done?['done','Feita']:(started?['next','Em andamento'+(v.tecnico?' · '+v.tecnico:'')]:(i===nx?['next','Próxima']:['plan','Planejada']));
@@ -1501,9 +1556,10 @@ function rAno(){
   <div class="statgrid" style="margin-top:0;margin-bottom:14px">
     <div class="stat"><div class="v">${p.idx==null?'—':p.idx+'%'}</div><div class="l">Índice da referência</div></div>
     <div class="stat c"><div class="v">${p.C}</div><div class="l">Conformes</div></div>
-    <div class="stat pc"><div class="v">${p.PC}</div><div class="l">Parciais</div></div>
-    <div class="stat n"><div class="v">${p.NC}</div><div class="l">Não conformes</div></div>
+    <div class="stat pc" style="cursor:pointer" onclick="anoView='plano';planoFiltro='pend';rAno();window.scrollTo(0,0)"><div class="v">${p.PC}</div><div class="l">Parciais ›</div></div>
+    <div class="stat n" style="cursor:pointer" onclick="anoView='plano';planoFiltro='pend';rAno();window.scrollTo(0,0)"><div class="v">${p.NC}</div><div class="l">Não conformes ›</div></div>
   </div>
+  ${(()=>{ const it=planoItems(c); if(!it.length) return ''; const pend=it.filter(x=>!x.r.resolvido).length, resolv=it.length-pend; return `<div class="card pad plano-cta" onclick="anoView='plano';planoFiltro='pend';rAno();window.scrollTo(0,0)" style="cursor:pointer;margin-bottom:14px"><div class="pl-prog-row"><b>Plano de ação</b><span class="pl-arrow">${pend} pendente${pend===1?'':'s'} ›</span></div><p class="tx" style="margin:4px 0 0">Parciais e não conformes das auditorias${resolv?` · ${resolv} resolvido${resolv===1?'':'s'}`:''}. Toque para abrir e marcar o que já foi corrigido.</p></div>`; })()}
   ${(()=>{ const b=c.visitas[0]&&c.visitas[0].feita, liv=[1,2,3,4,5,6,7,8,9].filter(i=>podeTrocar(c,i)).length; const fim=c.visitas[10]&&c.visitas[10].feita; const cmp=b&&fim?(()=>{ const ids=comuns(c); return [idxOf(ids,id=>baseAns(c,id)).idx,idxOf(ids,id=>(c.visitas[10].cyc.ans[id]||{}).a).idx,ids.length]; })():null;
     return `<div class="card pad cic"><div class="tq">Cronograma do ano</div><p class="tx" style="margin-top:2px">${cmp?`Nas mesmas ${cmp[2]} perguntas: <b>${cmp[0]??'—'}%</b> em ${mLabel(c,0)} → <b>${cmp[1]??'—'}%</b> em ${mLabel(c,10)}.`:`${mLabel(c,0)}: auditoria de referência. ${mLabel(c,1)} a ${mLabel(c,9)}: um tema por mês, do mais crítico para o menos. ${mLabel(c,10)}: as mesmas perguntas de ${mLabel(c,0)}. ${mLabel(c,11)}: relatório do ano.`}</p>${liv>1&&can('agenda')?`<div class="mais-b">${b?`<button class="plus alt" onclick="priorizar()">Priorizar pelo resultado de ${mLabel(c,0)}</button>`:''}${c.ordem?`<button class="plus alt" onclick="ordemPadrao()">Voltar à ordem do segmento</button>`:''}${b||c.ordem?'':'<small>Depois da auditoria de referência, você poderá reordenar os temas pelo resultado do cliente.</small>'}</div>`:''}</div>`; })()}
   <div class="months">${cards}</div>
