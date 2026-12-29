@@ -420,6 +420,7 @@ body{
 .nav button svg{width:21px;height:21px}
 .nav button .lb{font-size:9.5px; font-weight:600; letter-spacing:.01em}
 .nav button.on{color:var(--brand)}
+body.kb-open .nav{display:none}
 .nav button.on::before{content:''; position:absolute; top:0; width:26px; height:3px; border-radius:0 0 3px 3px; background:var(--brand)}
 .nav .badge{position:absolute; top:5px; right:calc(50% - 20px); min-width:16px; height:16px; padding:0 4px; border-radius:99px; background:var(--no); color:#fff; font-size:9.5px; font-weight:700; display:grid; place-items:center; font-family:var(--disp)}
 
@@ -877,7 +878,7 @@ Object.entries(MODS).forEach(([mid,m])=>{ MNOME[mid]=m.nome; m.qs.forEach(q=>DQ[
 Object.values(SEGB).forEach(sg=>{ sg.meses=sg.meses.map(mid=>({id:mid,...MODS[mid]})); });
 Object.entries(SEGB).forEach(([k,sg])=>{ sg.k=k; sg.porRef={}; sg.ref.forEach(q=>q.ref.forEach(a=>(sg.porRef[a]=sg.porRef[a]||[]).push(q.id))); });
 const ORIG={A:'ACP',P:'Permobili',F:'Fazenda São José',T:'Treinatech',M:'Malacarne',S:'Típica do segmento',N:'Pelas NRs (sem plano)'};
-const APP_VERSION='v1.2'; /* <<< BUMPAR A CADA PUBLICACAO (v1.1, v1.2...) */
+const APP_VERSION='v1.3'; /* <<< BUMPAR A CADA PUBLICACAO (v1.1, v1.2...) */
 const RED=[['h1',1,'1 hora'],['h2',2,'2 horas'],['h4',4,'4 horas']];
 const NREF={h1:15,h2:35,h4:999}, NTEM={h1:7,h2:17,h4:999};
 function segOf(c){ return SEGB[c.segmento]||null; }
@@ -2111,6 +2112,10 @@ async function syncBoot(){ if(!sbClient()) return; try{ if(me()&&me().perfil==='
 load(); bootAuth();
 function stampVer(){ document.querySelectorAll('.app-ver').forEach(e=>{ e.textContent=APP_VERSION; }); }
 stampVer();
+/* esconde a barra inferior enquanto o teclado está aberto (campo em foco), para ela não flutuar sobre o conteúdo */
+let _kbT;
+document.addEventListener('focusin',e=>{ if(e.target&&e.target.matches&&e.target.matches('input,textarea')){ clearTimeout(_kbT); document.body.classList.add('kb-open'); } });
+document.addEventListener('focusout',e=>{ if(e.target&&e.target.matches&&e.target.matches('input,textarea')){ clearTimeout(_kbT); _kbT=setTimeout(()=>{ const a=document.activeElement; if(!a||!(a.matches&&a.matches('input,textarea'))) document.body.classList.remove('kb-open'); },150); } });
 function setBarH(){ const a=document.querySelector('.appbar'); if(a) document.documentElement.style.setProperty('--appbarH',a.offsetHeight+'px'); }
 setBarH(); addEventListener('resize',setBarH);
 </script>
