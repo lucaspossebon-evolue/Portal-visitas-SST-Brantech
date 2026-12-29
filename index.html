@@ -622,6 +622,7 @@ table.tl td.l{text-align:left;max-width:200px;white-space:nowrap;overflow:hidden
 .sigpad{width:100%;height:150px;border:1.5px dashed var(--brand-2);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair}
 .sigpad-row{display:flex;justify-content:space-between;align-items:center;margin-top:5px;gap:10px}
 .sigpad-hint{font-size:11px;color:var(--faint)}
+.ver-tag{text-align:center;font-size:11px;color:var(--faint);margin:16px 0 4px;letter-spacing:.03em}
 .doc .ex-banner{background:#FFF8EC;border:1px dashed #E2B66A;border-radius:7px;padding:7px 10px;font-size:10.5px;color:#7A4A06;margin:0 0 14px}
 @media (min-width:700px){ .months{grid-template-columns:repeat(3,1fr)} }
 /* ===== Perfis, agenda e menu ===== */
@@ -829,7 +830,7 @@ fieldset.ro{border:0;padding:0;margin:0;min-width:0}
   <div id="g-err" class="gate-err"></div>
   <button id="g-btn" class="gate-btn" onclick="doLogin()">Entrar</button>
   <button class="gate-link" onclick="doReset()">Esqueci minha senha</button>
-  <div class="gate-foot">Acesso exclusivo da equipe Brantech.</div>
+  <div class="gate-foot">Acesso exclusivo da equipe Brantech. <span class="app-ver"></span></div>
 </div></div>
 <div id="pickscr" class="gate" style="display:none"><div class="gate-card">
   <img class="brand-logo gate-logo" alt="Brantech">
@@ -876,6 +877,7 @@ Object.entries(MODS).forEach(([mid,m])=>{ MNOME[mid]=m.nome; m.qs.forEach(q=>DQ[
 Object.values(SEGB).forEach(sg=>{ sg.meses=sg.meses.map(mid=>({id:mid,...MODS[mid]})); });
 Object.entries(SEGB).forEach(([k,sg])=>{ sg.k=k; sg.porRef={}; sg.ref.forEach(q=>q.ref.forEach(a=>(sg.porRef[a]=sg.porRef[a]||[]).push(q.id))); });
 const ORIG={A:'ACP',P:'Permobili',F:'Fazenda São José',T:'Treinatech',M:'Malacarne',S:'Típica do segmento',N:'Pelas NRs (sem plano)'};
+const APP_VERSION='v1.0'; /* <<< BUMPAR A CADA PUBLICACAO (v1.1, v1.2...) */
 const RED=[['h1',1,'1 hora'],['h2',2,'2 horas'],['h4',4,'4 horas']];
 const NREF={h1:15,h2:35,h4:999}, NTEM={h1:7,h2:17,h4:999};
 function segOf(c){ return SEGB[c.segmento]||null; }
@@ -1273,7 +1275,8 @@ function rAgenda(){
   ${!H.length&&!P.length&&!A.length?`<div class="card empty-state">Nenhuma visita agendada ${agFil==='minhas'?'para você':''}.</div>`:''}
   ${can('agenda')&&sem.length?`<div class="ag-sec">Próxima visita sem data<span class="ct">${sem.length}</span></div><div class="card pad">${sem.map(x=>`<div class="u-row" style="margin-bottom:6px"><div class="grow"><div class="un">${esc(x.c.nome)}</div><div class="ud">Visita ${x.i+1} · ${mLabel(x.c,x.i,1)} · ${CYCN[cycTipo(x.i)]}</div></div><button onclick="agForm={cid:'${x.cid}',i:${x.i}};rAgenda();window.scrollTo(0,0)">Agendar</button></div>`).join('')}</div>`:''}
   ${sec('Realizadas',F)}
-  <p class="rep-note">No sistema final, cada técnico entra com o próprio e-mail e já cai nesta tela com as visitas do dia. Aqui no protótipo, troque de usuário em Equipe e acessos.</p>`;
+  <p class="rep-note">No sistema final, cada técnico entra com o próprio e-mail e já cai nesta tela com as visitas do dia. Aqui no protótipo, troque de usuário em Equipe e acessos.</p>
+  <div class="ver-tag">Versão ${APP_VERSION}</div>`;
 }
 
 /* ---------------- EQUIPE ---------------- */
@@ -1297,7 +1300,8 @@ function rEquipe(){
     <div class="fld full" style="margin-top:12px"><label>E-mail de acesso</label><input disabled placeholder="Cadastrado na versão final"></div>
     <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="criarUser()">Criar usuário</button></div>`:`<div class="ro-note">Só a Gestão cria usuários e define acessos.</div>`}
   <div class="card pad"><div class="ident-title" style="margin-bottom:6px">O que cada modelo pode fazer</div>
-    <table class="perm-t"><thead><tr><th></th>${P.map(k=>`<th>${PERF[k].nome}</th>`).join('')}</tr></thead><tbody>${perms.map(([t,a])=>`<tr><td>${t}</td>${a.map(x=>`<td class="${x?'yes':'nop'}">${x?'✓':'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    <table class="perm-t"><thead><tr><th></th>${P.map(k=>`<th>${PERF[k].nome}</th>`).join('')}</tr></thead><tbody>${perms.map(([t,a])=>`<tr><td>${t}</td>${a.map(x=>`<td class="${x?'yes':'nop'}">${x?'✓':'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="ver-tag">Versão ${APP_VERSION}</div>`;
 }
 
 /* ---------------- CLIENTES ---------------- */
@@ -2095,6 +2099,8 @@ async function syncBoot(){ if(!sbClient()) return; try{ if(me()&&me().perfil==='
 }
 
 load(); bootAuth();
+function stampVer(){ document.querySelectorAll('.app-ver').forEach(e=>{ e.textContent=APP_VERSION; }); }
+stampVer();
 function setBarH(){ const a=document.querySelector('.appbar'); if(a) document.documentElement.style.setProperty('--appbarH',a.offsetHeight+'px'); }
 setBarH(); addEventListener('resize',setBarH);
 </script>
